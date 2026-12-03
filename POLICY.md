@@ -90,6 +90,10 @@ people with maintain or write access (including `agentduet-dev`) are ignored.
   generated code, and files that may hold secrets (`.env*`, keys, certificates, credential files)
   are never sent, and values that look like keys or tokens are masked first. Diffs over 3,000
   lines are not sent. Nothing from private repositories goes through the public-repository key.
+- **Credentials files are blocked:** adding or changing a `.env` file (templates such as
+  `.env.example` are fine), a key store (`.key`, `.p12`, `.pfx`, `.jks`, `.keystore`), an SSH
+  private key, a credentials or secrets config file, `.netrc`, `.pypirc` or `.git-credentials`
+  is a blocking AI review finding whatever it contains, and so is a private key in any file.
 - **Personal data:** no customer data, call recordings, transcripts or phone numbers in
   repositories, test fixtures, logs or issues. Use synthetic data.
 - **Workflows:** default token permissions are read-only; each job asks for what it needs.
