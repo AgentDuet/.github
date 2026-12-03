@@ -33,35 +33,59 @@ This repo is the AgentDuet org's engineering policy as code. Read `POLICY.md` an
   --min-severity medium .github/workflows` (also run on rendered `templates/workflows/*`).
 - Enforcer, report only: `GH_TOKEN=$(gh auth token) python3 scripts/enforce.py`.
 
-## Status and next steps (as of 2026-12-03)
+## Status and next steps (as of 2026-12-03, end of day)
 
 Done:
-- Org Actions hardening; Gemini org secret; principal team visible; policy repo live (PRs #1-#7),
-  `v1` moved after each merge.
-- **agentduet-adapters is fully under the policy**: policy workflows, CODEOWNERS and dependabot.yml
-  merged (adapters #3); legacy rulesets pruned; all 7 policy checks plus `agentduet/ai-review` and
-  `DCO` required on main. Its Gemini tests were fixed to run without an API key (adapters #4).
+- Org Actions hardening; Gemini org secret; principal team visible; policy repo live (PRs #1-#9),
+  `v1` at ca49688 (PR #9).
+- **Full automation (PR #9):** no human approval in the ruleset; Gemini blocks medium+;
+  CODEOWNERS template owns only `/.github/` and `/CODEOWNERS`; forks reviewed without a label;
+  Dependabot PRs skipped only when every commit is Dependabot's own signed commit (author
+  `dependabot[bot]`, committer `web-flow`, verified). Unverified "does X exist" findings rated low.
+- Fork PR workflow approval = `first_time_contributors`, at org level **and** on each public repo
+  (repos had their own stricter setting; the enforcer does not manage this).
+- **.github is protected now:** both rulesets applied (7 checks, code owner `*`, CodeQL gate,
+  `v*` tags admin-only). Org security configuration re-attached (was "failed"), CodeQL default
+  setup on, private vulnerability reporting on. Merges here: the user's `--admin`.
+- **agentduet-adapters fully under the policy and compliant** (adapters #3, #4, #6). #6 trimmed
+  its CODEOWNERS and set fail_on medium.
+- `ai-review-override` label exists in .github and adapters only; create it in each repo at rollout.
+- Gemini tends to flag the automation decisions themselves (approvals 0, unowned dependency
+  files, fork review) as critical. They are decided: reply, resolve, and the user overrides.
+
+In progress:
+- **voice-cloning-tts #2** (branch `fix/voice-path-guard`): tightens the voice_id path guard for
+  CodeQL alert #1 (`py/path-injection`, not exploitable: regex + realpath check existed),
+  `fullmatch` instead of `match`, rejects VOICE_DIR itself, 12 tests (6 fail on old code),
+  pytest as `dev` group, `[tool.pytest.ini_options] pythonpath`. Checks green.
+  **The user reviews and merges it themselves; do not merge or rush it.** `--admin` may fail
+  until the two legacy rulesets ("B3 baseline, SRK79", "pull requests, review + DCO") are pruned.
 
 Lessons from the pilot:
 - A re-run of a workflow keeps its original reusable-workflow definition; after moving `v1`,
   close and reopen the PR (or push) to pick up the new policy.
 - Legacy rulesets are enforced alongside ours, and their bypass lists don't include org admins:
   `--admin` merges fail until they are pruned (`enforce.py --apply --prune-legacy --repo X`).
-- The enforcer's own pull requests need `ENFORCER_COMMIT_AUTHOR="Name <email>"` for DCO.
-- Claude may not use `--admin` merges (session permissions deny it). This repo still needs a principal
-  approval on every PR (its CODEOWNERS is `*`), so the user merges here.
-- CODEOWNERS is only created when missing: repos rolled out earlier (adapters) keep the old
-  dependency-file entries until they are edited by hand.
+- The enforcer's own pull requests need `ENFORCER_COMMIT_AUTHOR="Name <email>"` for DCO (use the
+  user's git identity from `git config`).
+- Claude may not use `--admin` merges or move tags (session permissions deny them): give the user
+  the exact command. Claude may apply `ai-review-override` when the user explicitly asks.
+- CODEOWNERS is only created when missing: repos with an older one need it trimmed by hand.
+- zsh: quote URLs with `?`; unquoted `$var` lists don't split (use `while read`).
+- Local tools: `uv`, `actionlint`, `zizmor`, `pyflakes` may need installing on a new machine
+  (`pip install uv zizmor pyflakes`, `go install github.com/rhysd/actionlint/cmd/actionlint@latest`).
+  voice-cloning-tts needs `uv run --python 3.12` (torch has no wheels for newer Pythons).
 
 Next:
-1. Roll out one repo at a time, same steps as adapters: files PR, review failures with the user,
-   fix real issues, merge, prune legacy rulesets, re-apply to require checks. Order:
-   voice-cloning-tts, agentduet-samples, agentduet-pipecat, agentduet-desktop
+1. User: Google Cloud budget alert plus a Gemini API quota (the only spend cap).
+2. After voice-cloning-tts #2 merges: roll it out like adapters: enforcer files PR
+   (`enforce.py --apply --repo voice-cloning-tts`), review failures with the user, prune legacy
+   rulesets, re-apply to require checks, create `ai-review-override`, add the CONTRIBUTOR_GUIDE.md
+   link to its CONTRIBUTING.md. Then agentduet-samples, agentduet-pipecat, agentduet-desktop
    (desktop: not on the org security configuration; decide on the `direct-push` team bypass).
-   In each, add a one-line link to CONTRIBUTOR_GUIDE.md in the repo's own CONTRIBUTING.md: all
-   five have one, so the org default CONTRIBUTING.md is never shown (the org PR template is).
-2. Confirm the AI review on the first real adapters pull request (none yet).
-3. The user creates the enforcer GitHub App (permissions in README), sets `ENFORCER_APP_ID`,
-   `ENFORCER_APP_PRIVATE_KEY`; later `ENFORCER_APPLY=true`.
-4. Separate: high-severity CodeQL alert `py/path-injection` in `voice-cloning-tts/server.py`; the
-   CodeQL gate will block PRs touching that code once voice-cloning-tts is enforced.
+3. Confirm on the first adapters PR touching `.github/` that code owner approval is still enforced
+   with 0 required approvals (undocumented by GitHub).
+4. Confirm the AI review on the first real adapters pull request.
+5. The user creates the enforcer GitHub App (permissions in README), sets `ENFORCER_APP_ID`,
+   `ENFORCER_APP_PRIVATE_KEY`; later `ENFORCER_APPLY=true`. Small follow-up: let the enforcer
+   create the `ai-review-override` label and manage the fork approval setting.
