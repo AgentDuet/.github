@@ -50,8 +50,10 @@ Done:
 - **agentduet-adapters fully under the policy and compliant** (adapters #3, #4, #6). #6 trimmed
   its CODEOWNERS and set fail_on medium.
 - `ai-review-override` label exists in .github and adapters only; create it in each repo at rollout.
-- Gemini tends to flag the automation decisions themselves (approvals 0, unowned dependency
-  files, fork review) as critical. They are decided: reply, resolve, and the user overrides.
+- On policy pull requests, Gemini has repeatedly rated the automation decisions themselves
+  (approvals 0, unowned dependency files, forks reviewed without a label) as critical. Still judge
+  each finding on its merits: fix what is real, reply with evidence where it is wrong, and let the
+  user decide on an override.
 
 In progress:
 - **voice-cloning-tts #2** (branch `fix/voice-path-guard`): tightens the voice_id path guard for
