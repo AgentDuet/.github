@@ -31,10 +31,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: AgentDuet/.github
           ref: ${{ inputs.policy_ref }}
@@ -43,17 +43,17 @@ jobs:
       - id: detect
         run: bash .policy/scripts/detect.sh
       - if: steps.detect.outputs.go == 'true'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - if: steps.detect.outputs.python != 'none'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ inputs.python_version }}
       - if: steps.detect.outputs.python == 'uv'
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.1
       - if: steps.detect.outputs.node == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: lts/*
       - name: Install
@@ -115,10 +115,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: AgentDuet/.github
           ref: ${{ inputs.policy_ref }}
@@ -127,11 +127,11 @@ jobs:
       - id: detect
         run: bash .policy/scripts/detect.sh && rm -rf .policy
       - if: steps.detect.outputs.go == 'true'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - if: steps.detect.outputs.python != 'none'
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.1
       # Bug-class rules only (syntax errors, undefined names, invalid comparisons), so the check
       # stays quiet on style. Each repository can run its own fuller linter as well.
       - name: Python (ruff, bug rules)
@@ -149,12 +149,12 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # Blocks new dependencies with known high or critical vulnerabilities, and shows the
       # OpenSSF Scorecard of each new dependency (catches typosquats and abandoned packages).
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
           comment-summary-in-pr: never
@@ -163,7 +163,7 @@ jobs:
       - id: go
         run: if [ -f go.mod ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.go.outputs.present == 'true'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: govulncheck (reachable Go vulnerabilities)
@@ -176,7 +176,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -195,17 +195,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: AgentDuet/.github
           ref: ${{ inputs.policy_ref }}
           path: .policy
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.1
       - name: actionlint and zizmor (changed workflows)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

@@ -6,7 +6,8 @@ The AgentDuet organization's engineering policy, as code. **Read [POLICY.md](POL
 |---|---|
 | [`POLICY.md`](POLICY.md) | The rules every public repository follows |
 | [`.github/workflows/policy.yml`](.github/workflows/policy.yml) | Reusable workflow: build-test, lint, vuln, secrets, workflow-security |
-| [`.github/workflows/pr-gate.yml`](.github/workflows/pr-gate.yml) | Reusable workflow: AI review (Gemini) and PR hygiene |
+| [`.github/workflows/pr-gate.yml`](.github/workflows/pr-gate.yml) | Reusable workflow: PR hygiene (`pull_request`) |
+| [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) | Reusable workflow: AI review with Gemini (`workflow_run` after the PR gate); sets the `agentduet/ai-review` status |
 | [`.github/workflows/enforcer.yml`](.github/workflows/enforcer.yml) | Daily job that applies the policy to every public repository |
 | [`scripts/`](scripts) | The scripts those workflows run (Python standard library only) |
 | [`rulesets/`](rulesets) | Branch and tag rulesets the enforcer applies |

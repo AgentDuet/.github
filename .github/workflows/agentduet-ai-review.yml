@@ -1,0 +1,27 @@
+# This repository's own AI review. workflow_run uses the default branch's workflow, and the
+# scripts are checked out at the default branch's commit, so a pull request cannot change what
+# reviews it.
+name: AgentDuet AI review
+
+on:
+  workflow_run:  # zizmor: ignore[dangerous-triggers]
+    workflows: ["AgentDuet PR gate"]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: agentduet-ai-review-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    uses: ./.github/workflows/ai-review.yml
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    with:
+      policy_ref: ${{ github.sha }}
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_PUBLIC }}

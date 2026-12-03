@@ -1,0 +1,59 @@
+# AgentDuet AI review (Gemini). Called from each repository's
+# .github/workflows/agentduet-ai-review.yml, which runs on workflow_run after "AgentDuet PR gate"
+# finishes. workflow_run uses the default branch's workflow and has the Gemini key, also for
+# pull requests from forks. Safe because no step checks out or runs the pull request's code:
+# the script comes from AgentDuet/.github, reads the diff through the API, and reports the result
+# as the commit status agentduet/ai-review on the pull request's head commit.
+name: AgentDuet AI review (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      policy_ref:
+        description: Ref of AgentDuet/.github whose scripts to run. Never the pull request's head.
+        type: string
+        default: v1
+      fail_on:
+        description: Lowest severity that fails the status (critical, high, medium, low).
+        type: string
+        default: critical
+      max_diff_lines:
+        type: number
+        default: 3000
+      model:
+        description: Gemini model. Empty uses the AI_REVIEW_MODEL variable, else gemini-pro-latest.
+        type: string
+        default: ""
+    secrets:
+      GEMINI_API_KEY:
+        required: false
+
+permissions: {}
+
+jobs:
+  ai-review:
+    # A cancelled gate run was superseded by a newer one, which triggers its own review.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Check out the policy scripts (never the pull request's code)
+        uses: actions/checkout@v7
+        with:
+          repository: AgentDuet/.github
+          ref: ${{ inputs.policy_ref }}
+          path: .policy
+          persist-credentials: false
+      - name: AI review
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model || vars.AI_REVIEW_MODEL || 'gemini-pro-latest' }}
+          FAIL_ON: ${{ inputs.fail_on }}
+          MAX_DIFF_LINES: ${{ inputs.max_diff_lines }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 -I .policy/scripts/ai_review.py

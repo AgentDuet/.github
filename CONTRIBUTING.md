@@ -14,7 +14,7 @@ Thank you for helping. This is the default guide for AgentDuet repositories; a r
    reviews it. All checks must pass and review conversations be resolved before it is merged.
 
 On pull requests from forks, a maintainer starts the AI review after reading the diff, so expect
-the `gate / ai-review` check to wait for that.
+the `agentduet/ai-review` status to wait for that.
 
 ## Using AI coding tools
 
