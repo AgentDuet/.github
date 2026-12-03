@@ -18,8 +18,8 @@ This repo is the AgentDuet org's engineering policy as code. Read `POLICY.md` an
 - **Fully automated merges** (decided 2026-12-03): no human approval; the author merges once checks and
   the AI review pass. Gemini blocks at **medium and above**; admins step in only then. Code owner
   (principal) approval only for `/.github/` and `/CODEOWNERS`; dependency files are not owned.
-  Every PR is reviewed, forks and Dependabot included (no `ai-review` fork label any more), so the
-  key must also be a Dependabot org secret. **No spend caps in the workflow**: Google Cloud budget only.
+  Every PR is reviewed, forks included (no `ai-review` fork label any more). Dependabot PRs are
+  skipped on purpose (decided 2026-12-03): no Dependabot copy of the key. **No spend caps in the workflow**: Google Cloud budget only.
 - Actions are on their Node 24 majors (checkout v7, setup-* v7, dependency-review v5,
   create-github-app-token v3, setup-uv v10.4.1 which has no moving major tag).
 

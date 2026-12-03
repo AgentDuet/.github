@@ -313,8 +313,7 @@ def review(gh: GitHub, repo: str, pr: dict, fail_on: list[str]) -> int:
     if not key:
         raise RuntimeError(
             "GEMINI_API_KEY is not available to this workflow. Check that the org secret "
-            "GEMINI_API_KEY_PUBLIC is shared with this repository, as an Actions secret and, for "
-            "Dependabot pull requests, as a Dependabot secret."
+            "GEMINI_API_KEY_PUBLIC is shared with this repository."
         )
 
     sections, commentable, skipped, synthetic = [], {}, [], []
@@ -433,16 +432,38 @@ def find_pull_request(gh: GitHub, repo: str, event: dict) -> dict | None:
     return None
 
 
+DEPENDABOT = "dependabot[bot]"
+
+
+def dependabot_only(gh: GitHub, repo: str, pr: dict) -> bool:
+    """Opened by Dependabot, and every commit is Dependabot's own signed commit. A commit pushed
+    onto its branch by anyone else (an author email alone can be faked) brings the review back."""
+    if pr["user"]["login"] != DEPENDABOT:
+        return False
+    commits = gh.paginate(f"/repos/{repo}/pulls/{pr['number']}/commits")
+    return bool(commits) and all(
+        (c.get("author") or {}).get("login") == DEPENDABOT
+        and (c.get("committer") or {}).get("login") == "web-flow"
+        and ((c.get("commit") or {}).get("verification") or {}).get("verified") is True
+        for c in commits
+    )
+
+
 def run(gh: GitHub, repo: str, pr: dict, status: Status, fail_on: list[str]) -> None:
     number, head = pr["number"], pr["head"]["sha"]
     labels = {label["name"] for label in pr.get("labels") or []}
 
+    if dependabot_only(gh, repo, pr):
+        # Dependabot's runs get only Dependabot secrets, and its diffs are version bumps that
+        # Gemini cannot judge. Dependency review, Scorecard and the tests cover them.
+        status.set("success", "Dependabot pull request: covered by dependency review and tests")
+        return
     if pr.get("draft"):
         status.set("pending", "Draft: the review runs when the pull request is ready for review")
         return
 
-    # Every pull request is reviewed, Dependabot's and forks' included: the review never runs the
-    # pull request's code, and Gemini spend is capped by the Google Cloud budget.
+    # Pull requests from forks are reviewed like any other: the review never runs the pull
+    # request's code, and Gemini spend is capped by the Google Cloud budget.
     override = maintainer_applied(gh, repo, number, OVERRIDE_LABEL, labels)
 
     blocking = previous_blocking(gh, repo, number, head)

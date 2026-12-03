@@ -51,8 +51,9 @@ A repository's own checks (for example `DCO`, or its own test matrix) stay requi
 
 ## 3. AI review
 
-- Runs on every non-draft pull request, including Dependabot's and those from forks, and again
-  on each push. Comments repeat only for new findings.
+- Runs on every non-draft pull request, including those from forks, and again on each push.
+  Dependabot's pull requests are skipped (version bumps that dependency review, the Scorecard and
+  the tests cover; Dependabot runs cannot read the key). Comments repeat only for new findings.
 - Looks for bugs, security and privacy problems, concurrency issues, error handling, breaking API
   changes, suspicious dependencies, and **AI-agent artifacts**: calls to APIs that don't exist,
   placeholder logic, tests that assert nothing, and changes unrelated to the pull request.

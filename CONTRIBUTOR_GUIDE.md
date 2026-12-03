@@ -45,7 +45,7 @@ People get involved only when:
   typical AI-agent mistakes (invented APIs, empty tests, unrelated changes).
 - **Medium, high and critical** findings fail the check. Low findings don't, but every comment
   still needs an answer before merging: fix it, or reply with why it doesn't apply and resolve the thread.
-- Every pull request is reviewed, including Dependabot's and those from forks.
+- Every pull request is reviewed, including those from forks. Dependabot's are skipped.
 - **It can be wrong**, especially about recent tool versions. If a blocking finding is a false
   positive, reply explaining why and ask an org admin for the `ai-review-override` label.
 - Maintainers can give it repository-specific guidance in `.github/ai-review.md`.
