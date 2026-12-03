@@ -17,7 +17,7 @@ On each repository's default branch:
 - A pull request needs **1 approving review from a human**. Approvals are dismissed when new
   commits are pushed, and the most recent push must be approved by someone other than its author.
 - Changes to `.github/`, `CODEOWNERS` and dependency files (`go.mod`, `pyproject.toml`,
-  `package.json`, lockfiles, `Dockerfile`) need a **code owner's** review.
+  `package.json`, lockfiles, `Dockerfile`) need a **code owner's** review: the `principal` team.
 - All review conversations, including the AI review's, must be resolved.
 - History stays linear: squash or rebase merges only.
 - Every required check (section 2) must pass on a branch that is up to date with the default branch.
@@ -50,7 +50,7 @@ A repository's own checks (for example `DCO`, or its own test matrix) stay requi
   changes, suspicious dependencies, and **AI-agent artifacts**: calls to APIs that don't exist,
   placeholder logic, tests that assert nothing, and changes unrelated to the pull request.
 - Repository maintainers can add guidance in `.github/ai-review.md` on the default branch.
-- **Pull requests from forks** are reviewed only after a maintainer has read the diff and added the
+- **Pull requests from forks** are reviewed only after an org lead (admin) has read the diff and added the
   `ai-review` label. Until then the status fails.
 - It runs after the other checks, as a separate workflow from the default branch, and reports
   the commit status `agentduet/ai-review`.
@@ -59,8 +59,9 @@ A repository's own checks (for example `DCO`, or its own test matrix) stay requi
 
 ## 4. Overrides
 
-Overrides are labels, and they count only when a person with **admin or maintain** role on the
-repository applied them. Labels added by bots, AI agents or write-only collaborators are ignored.
+Overrides are labels, and they count only when a person with **admin** role on the repository
+applied them: in practice the `principal` team (org leads). Labels added by bots, AI agents, or
+people with maintain or write access (including `agentduet-dev`) are ignored.
 
 | Label | Effect |
 |---|---|
