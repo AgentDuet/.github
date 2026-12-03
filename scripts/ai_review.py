@@ -250,8 +250,8 @@ def post_review(gh, repo, number, head, header, findings, commentable, skipped, 
             + "\n\n</details>"
         )
     parts.append(
-        f"<sub>Labels: `{OVERRIDE_LABEL}` (maintainers only) accepts the blocking findings; "
-        f"`{FORK_LABEL}` (maintainers only) runs the review on a fork's pull request.</sub>"
+        f"<sub>Labels: `{OVERRIDE_LABEL}` (admins only) accepts the blocking findings; "
+        f"`{FORK_LABEL}` (admins only) runs the review on a fork's pull request.</sub>"
     )
     parts.append(f"<!-- agentduet-ai-review sha={head} blocking={blocking} -->")
     body = "\n\n".join(parts)
@@ -328,7 +328,7 @@ def review(gh: GitHub, repo: str, pr: dict, fail_on: list[str]) -> int:
         too_big = {
             "path": "(pull request)", "line": 0, "severity": fail_on[0], "category": "other",
             "title": f"Diff too large for AI review ({total} lines, limit {max_lines})",
-            "explanation": "Split this pull request into smaller ones, or a maintainer can apply the "
+            "explanation": "Split this pull request into smaller ones, or an org lead (admin) can apply the "
                            f"`{OVERRIDE_LABEL}` label after reviewing it by hand.",
         }
         return finish(meta, synthetic + [too_big])
@@ -417,7 +417,7 @@ def run(gh: GitHub, repo: str, pr: dict, status: Status, fail_on: list[str]) -> 
             if override:
                 status.set("success", f"Fork: AI review not run; accepted by {override}")
                 return
-            msg = f"Fork pull request: a maintainer must check the diff and add the '{FORK_LABEL}' label"
+            msg = f"Fork pull request: an org lead (admin) must check the diff and add the '{FORK_LABEL}' label"
             write_summary(f"❌ {msg}")
             status.set("failure", msg)
             return
@@ -433,7 +433,7 @@ def run(gh: GitHub, repo: str, pr: dict, status: Status, fail_on: list[str]) -> 
         write_summary(f"⚠️ {blocking} blocking finding(s) accepted by {override} (`{OVERRIDE_LABEL}`).")
         status.set("success", f"{blocking} blocking finding(s) accepted by {override}")
     elif blocking:
-        status.set("failure", f"{blocking} blocking finding(s): fix them, or a maintainer applies {OVERRIDE_LABEL}")
+        status.set("failure", f"{blocking} blocking finding(s): fix them, or an admin applies {OVERRIDE_LABEL}")
     else:
         status.set("success", "No blocking findings")
 

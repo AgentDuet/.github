@@ -123,8 +123,8 @@ def load_event() -> dict:
 
 
 def maintainer_applied(gh: GitHub, repo: str, number: int, label: str, labels: set[str]) -> str | None:
-    """Login of the maintainer who applied `label`, if it is on the PR and the last person who added
-    it is a human with admin or maintain role. Bots and write-only users cannot grant overrides."""
+    """Login of the person who applied `label`, if it is on the PR and the last person who added it
+    is a human with admin role on the repository. Bots, maintain and write users cannot override."""
     if label not in labels:
         return None
     actor = None
@@ -138,7 +138,7 @@ def maintainer_applied(gh: GitHub, repo: str, number: int, label: str, labels: s
     except GitHubError as e:
         print(f"::warning::Could not check {actor['login']}'s role for label '{label}': {e}")
         return None
-    return actor["login"] if role in ("admin", "maintain") else None
+    return actor["login"] if role == "admin" else None
 
 
 def write_summary(markdown: str) -> None:
