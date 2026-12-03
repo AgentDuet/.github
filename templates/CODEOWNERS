@@ -1,5 +1,5 @@
 # Managed by AgentDuet/.github (created if missing; edit freely afterwards).
-# Changes to CI, policy files and dependencies need a maintainer's review, so an AI agent or
+# Changes to CI, policy files and dependencies need a review from the principal team (org leads), so an AI agent or
 # contributor cannot weaken the checks or add a dependency without a human code owner approving.
 /.github/            {{OWNERS}}
 /CODEOWNERS          {{OWNERS}}

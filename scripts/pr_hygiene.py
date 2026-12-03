@@ -49,7 +49,7 @@ def main() -> None:
         else:
             problems.append(
                 f"{changed} changed lines, over the limit of {max_lines} (lockfiles and generated code "
-                f"not counted). Split the pull request, or a maintainer can apply `{LARGE_LABEL}`."
+                f"not counted). Split the pull request, or an org lead (admin) can apply `{LARGE_LABEL}`."
             )
     if require_tests and source and not tests:
         who = maintainer_applied(gh, repo, number, NO_TESTS_LABEL, labels)
@@ -59,7 +59,7 @@ def main() -> None:
             problems.append(
                 "Code changed but no tests were added or updated ("
                 + ", ".join(f"`{p}`" for p in source[:10]) + (" …" if len(source) > 10 else "")
-                + f"). Add tests, or a maintainer can apply `{NO_TESTS_LABEL}`."
+                + f"). Add tests, or an org lead (admin) can apply `{NO_TESTS_LABEL}`."
             )
 
     lines = [f"## PR hygiene\n\n{changed} changed lines · {len(source)} source file(s) · {len(tests)} test file(s)"]

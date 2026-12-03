@@ -4,7 +4,7 @@
   "policy_repo": ".github",
   "security_configuration_id": 286394,
   "ai_review_secret": "GEMINI_API_KEY_PUBLIC",
-  "codeowners": "@AgentDuet/maintainers",
+  "codeowners": "@AgentDuet/principal",
   "sync_branch": "agentduet/policy-sync",
   "exclude_repos": [],
   "defaults": {
