@@ -49,6 +49,43 @@ FINDING_MARK = re.compile(r"<!-- agentduet-ai-finding:([0-9a-f]{12}) -->")
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
 GUIDANCE_PATH = ".github/ai-review.md"
 
+# Files that hold credentials by nature: adding or changing one is a blocking finding, whatever
+# it contains (GitHub's non-provider secret patterns are not available on the Free plan).
+# Templates such as `.env.example` and public certificates are fine.
+CREDENTIAL_FILE = re.compile(
+    r"(^|/)\.env(\.[^/]+)?$"
+    r"|\.(key|p12|pfx|jks|keystore)$"
+    r"|(^|/)id_(rsa|dsa|ecdsa|ed25519)$"
+    r"|(^|/)[^/]*(credential|secret)s?[^/]*\.(json|ya?ml|toml|ini|txt|cfg|conf)$"
+    r"|(^|/)\.(pypirc|netrc|git-credentials)$",
+    re.IGNORECASE,
+)
+TEMPLATE_FILE = re.compile(r"\.(example|sample|template|dist)$", re.IGNORECASE)
+# A PEM private key header on an added line (not context or removed lines, not this source file).
+PRIVATE_KEY = re.compile(r"^\+.*-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----", re.MULTILINE)
+
+
+def committed_secret(path: str, patch: str | None) -> dict | None:
+    """A blocking finding when a changed file is a private key or a credentials file, else None."""
+    if patch and PRIVATE_KEY.search(patch):
+        return {
+            "path": path, "line": 0, "severity": "critical", "category": "security",
+            "title": "Private key committed",
+            "explanation": "This file adds what looks like a private key. Remove it, rotate the key, "
+                           "and load it from a secret store at runtime.",
+        }
+    if CREDENTIAL_FILE.search(path) and not TEMPLATE_FILE.search(path):
+        return {
+            "path": path, "line": 0, "severity": "high", "category": "security",
+            "title": "Credentials file committed",
+            "explanation": "Files like this usually hold secrets, so they stay out of the repository: "
+                           "remove it, add it to `.gitignore`, rotate anything it contained, and load "
+                           "the values from a secret store or environment at runtime. Commit a template "
+                           "such as `.env.example` with placeholder values instead. If it holds no "
+                           f"secrets, say so; an org lead (admin) can apply `{OVERRIDE_LABEL}`.",
+        }
+    return None
+
 SYSTEM_PROMPT = """\
 You are a senior code reviewer for AgentDuet, which builds voice-AI SDKs, adapters and services.
 Much of the code you review is written by AI coding agents, so look hard for the mistakes they make.
@@ -321,22 +358,19 @@ def review(gh: GitHub, repo: str, pr: dict, fail_on: list[str]) -> int:
     for f in gh.paginate(f"/repos/{repo}/pulls/{number}/files"):
         path, status = f["filename"], f["status"]
         patch = f.get("patch")
+        secret = None if status == "removed" else committed_secret(path, patch)
+        if secret:
+            synthetic.append(secret)
         if status == "removed":
             skipped.append((path, "deleted"))
+        elif secret:
+            skipped.append((path, f"{secret['title'].lower()}: contents not sent to the model"))
         elif SENSITIVE.search(path):
             skipped.append((path, "sensitive file type: contents not sent to the model"))
         elif GENERATED.search(path):
             skipped.append((path, "lockfile, vendored or generated"))
         elif not patch:
             skipped.append((path, "binary, or too large for GitHub to show a diff"))
-        elif "PRIVATE KEY-----" in patch:
-            skipped.append((path, "contains a private key: contents not sent to the model"))
-            synthetic.append({
-                "path": path, "line": 0, "severity": "critical", "category": "security",
-                "title": "Private key committed",
-                "explanation": "This file adds what looks like a private key. Remove it, rotate the key, "
-                               "and load it from a secret store at runtime.",
-            })
         else:
             text, lines = annotate(patch)
             total += text.count("\n") + 1
