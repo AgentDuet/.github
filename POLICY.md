@@ -33,6 +33,8 @@ On each repository's default branch:
   result, carry over. Elsewhere the branch must be up to date with the default branch.
 - CodeQL must report no high or critical security alerts and no errors.
 - Release tags (`v*`) cannot be moved or deleted.
+- A pull request's branch is deleted automatically once it merges (it can be restored from the
+  pull request page).
 
 **Bypass:** only organization admins, only through a pull request, and only in an emergency. Each
 use is visible in the repository's rule insights. Nobody else, including teams and apps, may bypass.

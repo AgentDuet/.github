@@ -203,6 +203,16 @@ class Enforcer:
             self.gh.put(f"/orgs/{self.org}/actions/secrets/{name}/repositories/{repo['id']}")
         self.record(repo["name"], f"{name} access", ok, "" if ok else "repository cannot use the key", fixed=self.apply)
 
+    def check_delete_branch_on_merge(self, repo: dict) -> None:
+        """Merged pull request branches are deleted automatically: the merge queue doesn't delete
+        them, and `gh pr merge --delete-branch` is refused where the queue is on."""
+        path = f"/repos/{self.org}/{repo['name']}"
+        ok = self.gh.get(path).get("delete_branch_on_merge") is True  # the org listing omits it
+        if not ok and self.apply:
+            self.gh.patch(path, {"delete_branch_on_merge": True})
+        self.record(repo["name"], "Delete merged branches", ok,
+                    "" if ok else "head branches are kept after merging", fixed=self.apply)
+
     def check_security_config(self, repo: dict) -> None:
         want = self.cfg["security_configuration_id"]
         try:
@@ -359,7 +369,8 @@ class Enforcer:
             if repo.get("size", 0) == 0 and not self.root_names(name, ref):
                 self.record(name, "Repository", False, "empty repository: skipped")
                 continue
-            for step in (self.check_actions_enabled, self.check_secret, self.check_security_config):
+            for step in (self.check_actions_enabled, self.check_secret, self.check_security_config,
+                         self.check_delete_branch_on_merge):
                 try:
                     step(repo)
                 except GitHubError as e:
