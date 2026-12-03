@@ -62,6 +62,8 @@ jobs:
           GO: ${{ steps.detect.outputs.go }}
           PY: ${{ steps.detect.outputs.python }}
           PY_TESTS: ${{ steps.detect.outputs.py_tests }}
+          PY_EXTRAS: ${{ steps.detect.outputs.py_extras }}
+          PY_GROUPS: ${{ steps.detect.outputs.py_groups }}
           NODE: ${{ steps.detect.outputs.node }}
         run: |
           set -euo pipefail
@@ -77,24 +79,10 @@ jobs:
             done
             if [ -f pyproject.toml ]; then
               # Every extra and every dependency group (PEP 735), as `uv sync --all-extras` does.
-              # tomllib is in the standard library from Python 3.11; older versions use tomli.
-              # `pip install --group` needs pip 25.1 or later (upgraded above).
-              python -c 'import tomllib' 2>/dev/null || pip install tomli
-              pyproject() {
-                python -c 'import sys
-          try:
-              import tomllib
-          except ImportError:
-              import tomli as tomllib
-          d = tomllib.load(open("pyproject.toml", "rb"))
-          if sys.argv[1] == "extras":
-              print(",".join(d.get("project", {}).get("optional-dependencies", {})))
-          else:
-              print(" ".join(d.get("dependency-groups", {})))' "$1"
-              }
-              extras=$(pyproject extras)
-              if [ -n "$extras" ]; then pip install -e ".[$extras]"; else pip install -e .; fi
-              for g in $(pyproject groups); do pip install --group "$g"; done
+              # Names come from scripts/detect.sh. `pip install --group` needs pip 25.1+ (upgraded above).
+              if [ -n "$PY_EXTRAS" ]; then pip install -e ".[$PY_EXTRAS]"; else pip install -e .; fi
+              read -ra groups <<< "$PY_GROUPS"
+              for g in "${groups[@]}"; do pip install --group "$g"; done
             elif [ -f setup.py ]; then
               pip install -e ".[dev,test]"
             fi
