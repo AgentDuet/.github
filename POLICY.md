@@ -4,6 +4,8 @@ Every public repository in the AgentDuet organization follows this policy. Most 
 written with AI coding agents, so the policy assumes any change may contain confident-looking
 mistakes, and makes a human accountable for every merge.
 
+Contributors: the short, practical version is [CONTRIBUTOR_GUIDE.md](CONTRIBUTOR_GUIDE.md).
+
 This file is the human-readable version. What is enforced lives next to it in this repository:
 [`rulesets/`](rulesets), [`.github/workflows/`](.github/workflows) and
 [`enforcer/config.json`](enforcer/config.json). The policy enforcer checks every public repository

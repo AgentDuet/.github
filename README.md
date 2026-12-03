@@ -1,10 +1,12 @@
 # AgentDuet/.github
 
 The AgentDuet organization's engineering policy, as code. **Read [POLICY.md](POLICY.md) first.**
+Contributors: start with the five-minute [CONTRIBUTOR_GUIDE.md](CONTRIBUTOR_GUIDE.md).
 
 | Path | What it is |
 |---|---|
 | [`POLICY.md`](POLICY.md) | The rules every public repository follows |
+| [`CONTRIBUTOR_GUIDE.md`](CONTRIBUTOR_GUIDE.md) | What contributors need to know, in five minutes |
 | [`.github/workflows/policy.yml`](.github/workflows/policy.yml) | Reusable workflow: build-test, lint, vuln, secrets, workflow-security |
 | [`.github/workflows/pr-gate.yml`](.github/workflows/pr-gate.yml) | Reusable workflow: PR hygiene (`pull_request`) |
 | [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) | Reusable workflow: AI review with Gemini (`workflow_run` after the PR gate); sets the `agentduet/ai-review` status |
