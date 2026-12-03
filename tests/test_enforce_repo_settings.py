@@ -3,7 +3,6 @@
 Run: python -m unittest discover -s tests
 """
 
-import json
 import os
 import sys
 import unittest
@@ -29,10 +28,8 @@ class FakeGitHub:
 
 class DeleteBranchOnMerge(unittest.TestCase):
     def run_check(self, current, apply):
-        with open(os.path.join(ROOT, "enforcer", "config.json"), encoding="utf-8") as f:
-            cfg = json.load(f)
         gh = FakeGitHub(current)
-        enforcer = Enforcer(gh, cfg, apply=apply, prune=False)
+        enforcer = Enforcer(gh, {"org": "AgentDuet"}, apply=apply, prune=False)  # all this check reads
         # The org listing omits delete_branch_on_merge, so the check must read the repository itself.
         enforcer.check_delete_branch_on_merge({"name": "agentduet-samples"})
         return gh.patches, enforcer.rows[-1][2]
