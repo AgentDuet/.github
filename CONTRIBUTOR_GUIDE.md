@@ -17,8 +17,9 @@ you write the code yourself or with an AI agent. The full rules are in [POLICY.m
 
 1. You open the pull request. The checks run (about 5 minutes); the AI review follows a minute later.
 2. Fix what fails. Answer every AI review comment (fix it, or reply why it doesn't apply) and resolve it.
-3. Once every check is green and every conversation is resolved, **you merge it** (squash or
-   rebase). No human approval is needed. From a fork, a maintainer clicks merge for you.
+3. Once every check is green and every conversation is resolved, **you merge it**: click **Merge
+   when ready**, and the merge queue tests it on the latest `main` and merges it (no need to update
+   your branch). No human approval is needed. From a fork, a maintainer clicks it for you.
 
 People get involved only when:
 - the AI review blocks it: fix the findings, or ask an org admin to review a false positive;
