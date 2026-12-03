@@ -3,28 +3,22 @@
 name: AgentDuet PR gate
 
 on:
-  # pull_request_target lets the AI review use its key on pull requests from forks. Safe here
-  # because the called jobs never check out or run the pull request's code: they read the
-  # diff through the GitHub API, with scripts from AgentDuet/.github.
-  pull_request_target:  # zizmor: ignore[dangerous-triggers]
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 permissions: {}
 
 concurrency:
   group: agentduet-pr-gate-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   gate:
     uses: AgentDuet/.github/.github/workflows/pr-gate.yml@{{POLICY_REF}}
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
     with:
       policy_ref: {{POLICY_REF}}
       require_tests: {{REQUIRE_TESTS}}
       max_changed_lines: {{MAX_CHANGED_LINES}}
-      fail_on: {{AI_FAIL_ON}}
-    secrets:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_PUBLIC }}
