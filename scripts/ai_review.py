@@ -223,7 +223,7 @@ def format_finding(f: dict) -> str:
     return body + f"\n\n<!-- agentduet-ai-finding:{finding_hash(f)} -->"
 
 
-FINDING_HEAD = re.compile(r"\*\*\[([A-Z]+) · ([a-z-]+)\]")
+FINDING_HEAD = re.compile(r"\*\*\[([A-Za-z]+) · ([A-Za-z-]+)\]")
 NEARBY_LINES = 3
 
 
@@ -236,7 +236,7 @@ def prior_finding(comment: dict) -> dict:
         "hash": mark.group(1) if mark else "",
         "path": comment.get("path"),
         "line": comment.get("line") or comment.get("original_line") or 0,
-        "category": head.group(2) if head else "",
+        "category": head.group(2).lower() if head else "",
     }
 
 
@@ -247,7 +247,7 @@ def already_commented(f: dict, existing: list[dict]) -> bool:
     for e in existing:
         if e["hash"] == h:
             return True
-        if (e["path"] == f["path"] and e["category"] == f["category"] and f.get("line")
+        if (e["path"] == f["path"] and e["category"] == f["category"] and f.get("line") and e["line"]
                 and abs(int(e["line"]) - int(f["line"])) <= NEARBY_LINES):
             return True
     return False
