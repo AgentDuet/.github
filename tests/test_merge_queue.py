@@ -109,10 +109,12 @@ class Ruleset(unittest.TestCase):
         self.assertIn(self.rule(ruleset, "merge_queue")["parameters"]["merge_method"].lower(), allowed)
 
     def test_repositories_with_their_own_checks_opt_out(self):
-        for name in ["agentduet-pipecat", "agentduet-desktop"]:
+        for name in ["agentduet-desktop"]:
             with self.subTest(repo=name):
                 self.assertFalse(self.enforcer.settings(name)["merge_queue"])
-        self.assertTrue(self.enforcer.settings("voice-cloning-tts")["merge_queue"])
+        for name in ["voice-cloning-tts", "agentduet-pipecat"]:
+            with self.subTest(repo=name):
+                self.assertTrue(self.enforcer.settings(name)["merge_queue"])
 
 
 if __name__ == "__main__":
