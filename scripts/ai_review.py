@@ -453,6 +453,50 @@ class Status:
         print(f"Status {STATUS_CONTEXT}: {state}: {description}")
 
 
+# The merge queue's test branches: gh-readonly-queue/<base branch>/pr-<number>-<base sha>.
+QUEUE_BRANCH = re.compile(r"^gh-readonly-queue/.+/pr-(\d+)-[0-9a-f]{40}$")
+ACTIONS_BOT = "github-actions[bot]"
+
+
+def queued_pull_request(run: dict, repo: str) -> int | None:
+    """The pull request a merge queue test commit belongs to; None for any other run."""
+    if run.get("event") != "merge_group":
+        return None
+    if (run.get("head_repository") or {}).get("full_name") != repo:
+        return None
+    match = QUEUE_BRANCH.match(run.get("head_branch") or "")
+    return int(match.group(1)) if match else None
+
+
+def latest_review_state(statuses: list[dict]) -> str | None:
+    """The newest agentduet/ai-review state posted by GitHub Actions (statuses come newest first).
+    Statuses from anyone else are ignored, as the ruleset ignores them on the pull request."""
+    for s in statuses:
+        if s.get("context") == STATUS_CONTEXT and (s.get("creator") or {}).get("login") == ACTIONS_BOT:
+            return s.get("state")
+    return None
+
+
+def queue_verdict(state: str | None, number: int, head: str) -> tuple[str, str]:
+    if state == "success":
+        return "success", f"AI review passed on #{number} at {head[:7]}"
+    return "failure", f"#{number} has no passing AI review at {head[:7]} ({state or 'none'})"
+
+
+def copy_review_to_queue(gh: GitHub, repo: str, queue_sha: str, number: int) -> None:
+    """A merge queue test commit gets the queued pull request's review result: the same diff was
+    reviewed on the pull request (and any override applied there), so Gemini isn't called again."""
+    status = Status(gh, repo, queue_sha)
+    try:
+        head = gh.get(f"/repos/{repo}/pulls/{number}")["head"]["sha"]
+        statuses = gh.get(f"/repos/{repo}/commits/{head}/statuses?per_page=100")
+        status.set(*queue_verdict(latest_review_state(statuses), number, head))
+    except Exception as e:
+        print(f"::error::{e}")
+        status.set("error", f"Could not read the AI review of #{number}: {e}")
+        raise
+
+
 def find_pull_request(gh: GitHub, repo: str, event: dict) -> dict | None:
     """The open pull request whose head is the commit this run is for."""
     if "pull_request" in event:  # direct trigger (local testing)
@@ -530,7 +574,13 @@ def main() -> None:
         fail_on_level = "medium"
     fail_on = SEVERITIES[: SEVERITIES.index(fail_on_level) + 1]
 
-    pr = find_pull_request(gh, repo, load_event())
+    event = load_event()
+    queued = queued_pull_request(event.get("workflow_run") or {}, repo)
+    if queued is not None:
+        copy_review_to_queue(gh, repo, event["workflow_run"]["head_sha"], queued)
+        return
+
+    pr = find_pull_request(gh, repo, event)
     if pr is None:
         print("No open pull request has this commit as its head (closed, or a newer push). Nothing to do.")
         return

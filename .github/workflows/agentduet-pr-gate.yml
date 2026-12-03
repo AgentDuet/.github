@@ -4,11 +4,12 @@ name: AgentDuet PR gate
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
+  merge_group:  # the merge queue's test commits
 
 permissions: {}
 
 concurrency:
-  group: agentduet-pr-gate-${{ github.event.pull_request.number }}
+  group: agentduet-pr-gate-${{ github.event.pull_request.number || github.event.merge_group.head_ref }}
   cancel-in-progress: true
 
 jobs:
@@ -18,5 +19,5 @@ jobs:
       contents: read
       pull-requests: read
     with:
-      policy_ref: ${{ github.event.pull_request.head.sha }}
+      policy_ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
       require_tests: false

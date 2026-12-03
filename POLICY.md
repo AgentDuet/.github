@@ -26,7 +26,11 @@ On each repository's default branch:
   review, the OpenSSF Scorecard and the AI review cover them.
 - All review conversations, including the AI review's, must be resolved.
 - History stays linear: squash or rebase merges only.
-- Every required check (section 2) must pass on a branch that is up to date with the default branch.
+- Every required check (section 2) must pass. Where the **merge queue** is on, "Merge when ready"
+  adds the pull request to the queue, which tests it on top of the latest default branch and
+  merges it (squash): nobody has to update branches by hand. On the queue's test commits only
+  build-test and lint run again; the checks of the pull request's own diff, and its AI review
+  result, carry over. Elsewhere the branch must be up to date with the default branch.
 - CodeQL must report no high or critical security alerts and no errors.
 - Release tags (`v*`) cannot be moved or deleted.
 
