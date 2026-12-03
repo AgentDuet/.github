@@ -1,3 +1,6 @@
+<!-- Contributing to an AgentDuet public repository? Read the five-minute guide first:
+     https://github.com/AgentDuet/.github/blob/main/CONTRIBUTOR_GUIDE.md -->
+
 ## What and why
 
 <!-- What does this change, and why is it needed? Link the issue if there is one. -->

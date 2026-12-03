@@ -47,10 +47,12 @@ Lessons from the pilot:
   not use `--admin` (session permissions deny it).
 
 Next:
-1. Roll out one repo at a time, same steps as adapters (files PR, review failures with the user,
-   fix real issues, merge, prune legacy rulesets, re-apply to require checks):
-   voice-cloning-tts, then agentduet-samples, agentduet-pipecat, agentduet-desktop
+1. Roll out one repo at a time, same steps as adapters: files PR, review failures with the user,
+   fix real issues, merge, prune legacy rulesets, re-apply to require checks. Order:
+   voice-cloning-tts, agentduet-samples, agentduet-pipecat, agentduet-desktop
    (desktop: not on the org security configuration; decide on the `direct-push` team bypass).
+   In each, add a one-line link to CONTRIBUTOR_GUIDE.md in the repo's own CONTRIBUTING.md: all
+   five have one, so the org default CONTRIBUTING.md is never shown (the org PR template is).
 2. Confirm the AI review on the first real adapters pull request (none yet).
 3. The user creates the enforcer GitHub App (permissions in README), sets `ENFORCER_APP_ID`,
    `ENFORCER_APP_PRIVATE_KEY`; later `ENFORCER_APPLY=true`.
