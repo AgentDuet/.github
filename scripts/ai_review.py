@@ -223,16 +223,46 @@ def format_finding(f: dict) -> str:
     return body + f"\n\n<!-- agentduet-ai-finding:{finding_hash(f)} -->"
 
 
+FINDING_HEAD = re.compile(r"\*\*\[([A-Za-z]+) · ([A-Za-z-]+)\]")
+NEARBY_LINES = 3
+
+
+def prior_finding(comment: dict) -> dict:
+    """What an earlier review comment by the bot was about: hash, file, line and category."""
+    body = comment.get("body") or ""
+    head = FINDING_HEAD.search(body)
+    mark = FINDING_MARK.search(body)
+    return {
+        "hash": mark.group(1) if mark else "",
+        "path": comment.get("path"),
+        "line": comment.get("line") or comment.get("original_line") or 0,
+        "category": head.group(2).lower() if head else "",
+    }
+
+
+def already_commented(f: dict, existing: list[dict]) -> bool:
+    """True if an earlier comment covers this finding: same title, or the same file and category
+    within a few lines (the model words the same finding differently from one push to the next)."""
+    h = finding_hash(f)
+    for e in existing:
+        if e["hash"] == h:
+            return True
+        if (e["path"] == f["path"] and e["category"] == f["category"] and f.get("line") and e["line"]
+                and abs(int(e["line"]) - int(f["line"])) <= NEARBY_LINES):
+            return True
+    return False
+
+
 def post_review(gh, repo, number, head, header, findings, commentable, skipped, blocking) -> None:
-    existing: set[str] = set()
-    for c in gh.paginate(f"/repos/{repo}/pulls/{number}/comments"):
-        if (c.get("user") or {}).get("login") == BOT_LOGIN:
-            existing.update(FINDING_MARK.findall(c.get("body") or ""))
+    existing = [
+        prior_finding(c) for c in gh.paginate(f"/repos/{repo}/pulls/{number}/comments")
+        if (c.get("user") or {}).get("login") == BOT_LOGIN and FINDING_MARK.search(c.get("body") or "")
+    ]
 
     inline, general, rows = [], [], []
     for f in findings:
         where = f"`{f['path']}:{f['line']}`" if f.get("line") else f"`{f['path']}`"
-        repeat = finding_hash(f) in existing
+        repeat = already_commented(f, existing)
         rows.append(
             f"| {f['severity']} | {f['category']} | {where} | {neutralize(f['title'], 200)}"
             f"{' (already commented)' if repeat else ''} |"
