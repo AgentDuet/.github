@@ -160,16 +160,21 @@ class Enforcer:
             ]
         return "\n".join(lines) + "\n"
 
-    def desired_rulesets(self, s: dict, callers_present: bool) -> list[dict]:
+    def desired_rulesets(self, s: dict, callers_present: bool, queue_ready: bool = False) -> list[dict]:
         branch = json.loads(read("rulesets/default-branch.json"))
         checks = [{"context": c} for c in s["extra_checks"]]
         if callers_present:
             checks += [{"context": c, "integration_id": ACTIONS_APP_ID} for c in POLICY_CHECKS]
+        queue = callers_present and queue_ready
+        if queue:
+            # The queue tests each pull request on top of the latest default branch, so branches
+            # no longer have to be brought up to date by hand.
+            branch["rules"].append(json.loads(read("rulesets/merge-queue.json")))
         if checks:
             branch["rules"].append({
                 "type": "required_status_checks",
                 "parameters": {
-                    "strict_required_status_checks_policy": True,
+                    "strict_required_status_checks_policy": not queue,
                     "do_not_enforce_on_create": False,
                     "required_status_checks": checks,
                 },
@@ -298,13 +303,26 @@ class Enforcer:
         })
         return pr["html_url"]
 
+    def queue_ready(self, name: str, s: dict, ref: str) -> bool:
+        """The merge queue is wanted, and the policy callers on the default branch run on its
+        test commits. Repositories whose own required checks (extra_checks) don't run on
+        merge_group set "merge_queue": false, or the queue would wait for them forever."""
+        if not s["merge_queue"]:
+            return False
+        for path in (".github/workflows/agentduet-policy.yml", ".github/workflows/agentduet-pr-gate.yml"):
+            text = self.file(name, path, ref)
+            if text is None or not re.search(r"^\s+merge_group:", text, re.MULTILINE):
+                return False
+        return True
+
     def check_rulesets(self, repo: dict, s: dict, callers_present: bool, default_branch: str) -> None:
         name = repo["name"]
         r = f"/repos/{self.org}/{name}"
         existing = {}
         for summary in self.gh.paginate(f"{r}/rulesets?includes_parents=false"):
             existing[summary["name"]] = self.gh.get(f"{r}/rulesets/{summary['id']}")
-        for want in self.desired_rulesets(s, callers_present):
+        queue = callers_present and self.queue_ready(name, s, default_branch)
+        for want in self.desired_rulesets(s, callers_present, queue):
             have = existing.pop(want["name"], None)
             ok = have is not None and subset(comparable(want), {k: have.get(k) for k in want})
             if not ok and self.apply:

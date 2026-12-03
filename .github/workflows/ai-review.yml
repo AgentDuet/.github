@@ -4,6 +4,8 @@
 # pull requests from forks. Safe because no step checks out or runs the pull request's code:
 # the script comes from AgentDuet/.github, reads the diff through the API, and reports the result
 # as the commit status agentduet/ai-review on the pull request's head commit.
+# For the merge queue's test commits it copies the queued pull request's result instead of
+# reviewing again (no Gemini call).
 name: AgentDuet AI review (reusable)
 
 on:

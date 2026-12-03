@@ -154,6 +154,9 @@ jobs:
           go run honnef.co/go/tools/cmd/staticcheck@latest ./...
 
   vuln:
+    # Checks the pull request's own diff, already done on the pull request. Skipped on the merge
+    # queue's test commits (a skipped job counts as passed); build-test and lint run there.
+    if: github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -181,6 +184,9 @@ jobs:
         run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   secrets:
+    # Checks the pull request's own diff, already done on the pull request. Skipped on the merge
+    # queue's test commits (a skipped job counts as passed); build-test and lint run there.
+    if: github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -200,6 +206,9 @@ jobs:
             git /repo --log-opts="$BASE_SHA..$HEAD_SHA" --redact --no-banner --exit-code 1
 
   workflow-security:
+    # Checks the pull request's own diff, already done on the pull request. Skipped on the merge
+    # queue's test commits (a skipped job counts as passed); build-test and lint run there.
+    if: github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
