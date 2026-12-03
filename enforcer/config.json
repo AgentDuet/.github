@@ -1,0 +1,28 @@
+{
+  "org": "AgentDuet",
+  "policy_ref": "v1",
+  "policy_repo": ".github",
+  "security_configuration_id": 286394,
+  "ai_review_secret": "GEMINI_API_KEY_PUBLIC",
+  "codeowners": "@AgentDuet/maintainers",
+  "sync_branch": "agentduet/policy-sync",
+  "exclude_repos": [],
+  "defaults": {
+    "manage_files": true,
+    "extra_checks": [],
+    "require_tests": true,
+    "max_changed_lines": 1000,
+    "ai_fail_on": "critical",
+    "python_version": "",
+    "setup_command": "",
+    "test_command": ""
+  },
+  "repos": {
+    ".github": { "manage_files": false },
+    "agentduet-desktop": { "extra_checks": ["DCO", "tests"] },
+    "agentduet-pipecat": { "extra_checks": ["DCO", "test (3.12)", "test (3.13)", "build"] },
+    "agentduet-samples": { "extra_checks": ["DCO"], "require_tests": false },
+    "agentduet-adapters": { "extra_checks": ["DCO"] },
+    "voice-cloning-tts": { "extra_checks": ["DCO"], "require_tests": false }
+  }
+}

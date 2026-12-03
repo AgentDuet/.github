@@ -1,0 +1,6 @@
+# zizmor settings for the workflow-security check.
+rules:
+  # Actions are not yet required to be pinned to a commit SHA (open item in POLICY.md).
+  # Remove this block once every repository's workflows are pinned.
+  unpinned-uses:
+    disable: true

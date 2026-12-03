@@ -1,0 +1,81 @@
+# AgentDuet PR gate: AI review (Gemini) and PR hygiene.
+# Called from each repository's .github/workflows/agentduet-pr-gate.yml on pull_request_target,
+# so it can use the Gemini key on fork pull requests. Safe because no job checks out or runs the
+# pull request's code: the scripts come from AgentDuet/.github and read the diff through the API.
+name: AgentDuet PR gate (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      policy_ref:
+        description: Ref of AgentDuet/.github whose scripts to run. Never the pull request's head.
+        type: string
+        default: v1
+      require_tests:
+        type: boolean
+        default: true
+      max_changed_lines:
+        type: number
+        default: 1000
+      fail_on:
+        description: Lowest AI-review severity that fails the check (critical, high, medium, low).
+        type: string
+        default: critical
+      max_diff_lines:
+        type: number
+        default: 3000
+      model:
+        description: Gemini model. Empty uses the AI_REVIEW_MODEL variable, else gemini-pro-latest.
+        type: string
+        default: ""
+    secrets:
+      GEMINI_API_KEY:
+        required: false
+
+permissions: {}
+
+jobs:
+  ai-review:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out the policy scripts (never the pull request's code)
+        uses: actions/checkout@v4
+        with:
+          repository: AgentDuet/.github
+          ref: ${{ inputs.policy_ref }}
+          path: .policy
+          persist-credentials: false
+      - name: AI review
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model || vars.AI_REVIEW_MODEL || 'gemini-pro-latest' }}
+          FAIL_ON: ${{ inputs.fail_on }}
+          MAX_DIFF_LINES: ${{ inputs.max_diff_lines }}
+        run: python3 -I .policy/scripts/ai_review.py
+
+  pr-hygiene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out the policy scripts (never the pull request's code)
+        uses: actions/checkout@v4
+        with:
+          repository: AgentDuet/.github
+          ref: ${{ inputs.policy_ref }}
+          path: .policy
+          persist-credentials: false
+      - name: PR hygiene
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MAX_CHANGED_LINES: ${{ inputs.max_changed_lines }}
+          REQUIRE_TESTS: ${{ inputs.require_tests }}
+        run: python3 -I .policy/scripts/pr_hygiene.py

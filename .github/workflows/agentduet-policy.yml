@@ -1,0 +1,20 @@
+# This repository's own policy run. Uses the workflow and scripts from the pull request itself,
+# so policy changes are tested before release. Runs with a read-only token and no secrets.
+name: AgentDuet policy
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: agentduet-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  policy:
+    uses: ./.github/workflows/policy.yml
+    permissions:
+      contents: read
+    with:
+      policy_ref: ${{ github.event.pull_request.head.sha }}

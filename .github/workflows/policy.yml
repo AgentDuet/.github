@@ -1,0 +1,226 @@
+# AgentDuet policy: code checks every public repository runs on every pull request.
+# Called from each repository's .github/workflows/agentduet-policy.yml (pull_request trigger),
+# so it runs with a read-only token and no secrets, also for pull requests from forks.
+name: AgentDuet policy (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      policy_ref:
+        description: Ref of AgentDuet/.github whose scripts and configs to use.
+        type: string
+        default: v1
+      python_version:
+        type: string
+        default: "3.12"
+      setup_command:
+        description: Replaces the detected install step.
+        type: string
+        default: ""
+      test_command:
+        description: Replaces the detected build and test step.
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: AgentDuet/.github
+          ref: ${{ inputs.policy_ref }}
+          path: .policy
+          persist-credentials: false
+      - id: detect
+        run: bash .policy/scripts/detect.sh
+      - if: steps.detect.outputs.go == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - if: steps.detect.outputs.python != 'none'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python_version }}
+      - if: steps.detect.outputs.python == 'uv'
+        uses: astral-sh/setup-uv@v5
+      - if: steps.detect.outputs.node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Install
+        env:
+          SETUP_COMMAND: ${{ inputs.setup_command }}
+          GO: ${{ steps.detect.outputs.go }}
+          PY: ${{ steps.detect.outputs.python }}
+          PY_TESTS: ${{ steps.detect.outputs.py_tests }}
+          NODE: ${{ steps.detect.outputs.node }}
+        run: |
+          set -euo pipefail
+          rm -rf .policy
+          if [ -n "$SETUP_COMMAND" ]; then bash -euo pipefail -c "$SETUP_COMMAND"; exit 0; fi
+          if [ "$GO" = true ]; then go mod download; fi
+          if [ "$PY" = uv ]; then uv sync --all-extras; fi
+          if [ "$PY" = pip ]; then
+            python -m pip install --upgrade pip
+            if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+            for f in requirements-dev.txt requirements-test.txt dev-requirements.txt; do
+              if [ -f "$f" ]; then pip install -r "$f"; fi
+            done
+            if [ -f pyproject.toml ] || [ -f setup.py ]; then pip install -e ".[dev,test]"; fi
+            if [ "$PY_TESTS" = true ]; then pip install pytest; fi
+          fi
+          if [ "$NODE" = true ]; then
+            if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+          fi
+      - name: Build and test
+        env:
+          TEST_COMMAND: ${{ inputs.test_command }}
+          GO: ${{ steps.detect.outputs.go }}
+          PY: ${{ steps.detect.outputs.python }}
+          PY_TESTS: ${{ steps.detect.outputs.py_tests }}
+          NODE: ${{ steps.detect.outputs.node }}
+        run: |
+          set -euo pipefail
+          if [ -n "$TEST_COMMAND" ]; then bash -euo pipefail -c "$TEST_COMMAND"; exit 0; fi
+          skip='(^|/)(\.venv|node_modules)/'
+          ran=false
+          if [ "$GO" = true ]; then go build ./...; go test -race -count=1 ./...; ran=true; fi
+          if [ "$PY" = uv ]; then
+            if [ "$PY_TESTS" = true ]; then uv run pytest; else uv run python -m compileall -q -x "$skip" .; fi
+            ran=true
+          elif [ "$PY" = pip ] && [ "$PY_TESTS" = true ]; then
+            python -m pytest; ran=true
+          elif [ "$PY" != none ]; then
+            python -m compileall -q -x "$skip" .; ran=true
+          fi
+          if [ "$NODE" = true ]; then
+            npm test --if-present
+            if [ -f tsconfig.json ]; then npx --no-install tsc --noEmit; fi
+            ran=true
+          fi
+          if [ "$ran" = false ]; then echo "No Go, Python or Node project at the repository root: nothing to build."; fi
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: AgentDuet/.github
+          ref: ${{ inputs.policy_ref }}
+          path: .policy
+          persist-credentials: false
+      - id: detect
+        run: bash .policy/scripts/detect.sh && rm -rf .policy
+      - if: steps.detect.outputs.go == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - if: steps.detect.outputs.python != 'none'
+        uses: astral-sh/setup-uv@v5
+      # Bug-class rules only (syntax errors, undefined names, invalid comparisons), so the check
+      # stays quiet on style. Each repository can run its own fuller linter as well.
+      - name: Python (ruff, bug rules)
+        if: steps.detect.outputs.python != 'none'
+        run: uvx ruff check --isolated --select E9,F63,F7,F82 --output-format=github .
+      - name: Go (vet, staticcheck)
+        if: steps.detect.outputs.go == 'true'
+        run: |
+          go vet ./...
+          go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+
+  vuln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Blocks new dependencies with known high or critical vulnerabilities, and shows the
+      # OpenSSF Scorecard of each new dependency (catches typosquats and abandoned packages).
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+          show-openssf-scorecard: true
+          warn-on-openssf-scorecard-level: 3
+      - id: go
+        run: if [ -f go.mod ]; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.go.outputs.present == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: govulncheck (reachable Go vulnerabilities)
+        if: steps.go.outputs.present == 'true'
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks (commits in this pull request)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" \
+            ghcr.io/gitleaks/gitleaks:v8.24.0 \
+            git /repo --log-opts="$BASE_SHA..$HEAD_SHA" --redact --no-banner --exit-code 1
+
+  workflow-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: AgentDuet/.github
+          ref: ${{ inputs.policy_ref }}
+          path: .policy
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+      - name: actionlint and zizmor (changed workflows)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          mapfile -t changed < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA" -- \
+            '.github/workflows/*.yml' '.github/workflows/*.yaml' 'action.yml' 'action.yaml' '.github/actions/**')
+          if [ "${#changed[@]}" -eq 0 ]; then echo "No workflow or action files changed."; exit 0; fi
+          printf 'Checking %s\n' "${changed[@]}"
+          workflows=()
+          for f in "${changed[@]}"; do
+            case "$f" in .github/workflows/*) workflows+=("$f") ;; esac
+          done
+          if [ "${#workflows[@]}" -gt 0 ]; then
+            docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.7 -color "${workflows[@]}"
+          fi
+          uvx zizmor --offline --config .policy/zizmor.yml --min-severity medium "${changed[@]}"

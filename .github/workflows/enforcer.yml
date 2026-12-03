@@ -1,0 +1,64 @@
+# Applies the AgentDuet policy to every public repository, daily and on demand.
+# Needs the enforcer GitHub App (variable ENFORCER_APP_ID, secret ENFORCER_APP_PRIVATE_KEY).
+# Scheduled runs only report drift unless the variable ENFORCER_APPLY is "true".
+name: Policy enforcer
+
+on:
+  schedule:
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Fix drift (otherwise report only)
+        type: boolean
+        default: false
+      repo:
+        description: Only this repository (empty for all)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: policy-enforcer
+  cancel-in-progress: false
+
+jobs:
+  enforce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.ENFORCER_APP_ID }}
+          private-key: ${{ secrets.ENFORCER_APP_PRIVATE_KEY }}
+          # The enforcer manages every public repository, so the token covers the whole installation.
+          owner: ${{ github.repository_owner }}  # zizmor: ignore[github-app]
+          permission-administration: write
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+          permission-organization-administration: write
+          permission-organization-secrets: write
+      - name: Enforce
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          APPLY_INPUT: ${{ inputs.apply }}
+          APPLY_VAR: ${{ vars.ENFORCER_APPLY }}
+          REPO: ${{ inputs.repo }}
+        run: |
+          args=(--issue)
+          if { [ "$EVENT" = workflow_dispatch ] && [ "$APPLY_INPUT" = true ]; } || \
+             { [ "$EVENT" = schedule ] && [ "$APPLY_VAR" = true ]; }; then
+            args+=(--apply)
+          fi
+          if [ -n "$REPO" ]; then args+=(--repo "$REPO"); fi
+          python3 -I scripts/enforce.py "${args[@]}"

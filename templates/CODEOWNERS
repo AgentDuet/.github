@@ -1,0 +1,14 @@
+# Managed by AgentDuet/.github (created if missing; edit freely afterwards).
+# Changes to CI, policy files and dependencies need a maintainer's review, so an AI agent or
+# contributor cannot weaken the checks or add a dependency without a human code owner approving.
+/.github/            {{OWNERS}}
+/CODEOWNERS          {{OWNERS}}
+go.mod               {{OWNERS}}
+go.sum               {{OWNERS}}
+pyproject.toml       {{OWNERS}}
+uv.lock              {{OWNERS}}
+requirements*.txt    {{OWNERS}}
+setup.py             {{OWNERS}}
+package.json         {{OWNERS}}
+package-lock.json    {{OWNERS}}
+Dockerfile           {{OWNERS}}
