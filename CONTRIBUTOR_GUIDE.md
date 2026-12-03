@@ -16,12 +16,14 @@ you write the code yourself or with an AI agent. The full rules are in [POLICY.m
 ## How your pull request gets merged
 
 1. You open the pull request. The checks run (about 5 minutes); the AI review follows a minute later.
-2. Fix what fails. Answer or fix every review comment, including the AI's.
-3. **Someone other than you** approves it. Changes to `.github/` or dependency files also need the
-   `@AgentDuet/principal` team.
-4. It is merged with squash or rebase once every check is green and every conversation is resolved.
+2. Fix what fails. Answer every AI review comment (fix it, or reply why it doesn't apply) and resolve it.
+3. Once every check is green and every conversation is resolved, **you merge it** (squash or
+   rebase). No human approval is needed. From a fork, a maintainer clicks merge for you.
 
-Pushing new commits dismisses earlier approvals, so ask for review when you're done pushing.
+People get involved only when:
+- the AI review blocks it: fix the findings, or ask an org admin to review a false positive;
+- it changes `.github/` or `CODEOWNERS`: the `@AgentDuet/principal` team must approve
+  (pushing again dismisses that approval).
 
 ## The checks, and how to fix them
 
@@ -33,7 +35,7 @@ Pushing new commits dismisses earlier approvals, so ask for review when you're d
 | `policy / secrets` | A commit in the pull request contains something that looks like a secret | Remove it from **history** (rewrite the commit, don't just delete the line) and **rotate the secret**. |
 | `policy / workflow-security` | A changed workflow has an injection risk or a broken expression | `actionlint` and `zizmor` on the file. Pass untrusted values through `env:`, never `${{ }}` inside `run:`. |
 | `gate / pr-hygiene` | Over 1,000 changed lines, or code changed without test changes | Split the pull request, or add tests. |
-| `agentduet/ai-review` | The AI review found a **critical** issue | See below. |
+| `agentduet/ai-review` | The AI review found a **medium, high or critical** issue | See below. |
 | `DCO` | A commit has no sign-off | `git commit --amend -s --no-edit` (or `git rebase --signoff main`), then `git push --force-with-lease`. |
 | `CodeQL` | A new high or critical security alert | Open the alert from the check and fix the code it points to. |
 
@@ -41,8 +43,9 @@ Pushing new commits dismisses earlier approvals, so ask for review when you're d
 
 - It reviews the diff for bugs, security and privacy problems, concurrency, error handling and
   typical AI-agent mistakes (invented APIs, empty tests, unrelated changes).
-- Only **critical** findings fail the check. Every comment still needs an answer before merging:
-  fix it, or reply with why it doesn't apply and resolve the thread.
+- **Medium, high and critical** findings fail the check. Low findings don't, but every comment
+  still needs an answer before merging: fix it, or reply with why it doesn't apply and resolve the thread.
+- Every pull request is reviewed, including those from forks. Dependabot's are skipped.
 - **It can be wrong**, especially about recent tool versions. If a blocking finding is a false
   positive, reply explaining why and ask an org admin for the `ai-review-override` label.
 - Maintainers can give it repository-specific guidance in `.github/ai-review.md`.
@@ -51,8 +54,10 @@ Pushing new commits dismisses earlier approvals, so ask for review when you're d
 
 - **You are accountable for every line**, whoever wrote it. Read the whole diff before asking for review.
 - Keep agents on one task. Reject unrelated edits, invented APIs, and tests that assert nothing.
-- **Never change `.github/`, CI or dependency files to make a check pass.** Fix the cause. Those
-  files need a code owner's review for exactly this reason.
+- **Nobody reads your pull request before it merges** unless the AI review blocks it. Your read
+  of the diff is the human review.
+- **Never change `.github/`, CI or dependency files to make a check pass.** Fix the cause.
+  `.github/` needs a code owner's approval for exactly this reason.
 - Never paste secrets, customer data or private code into prompts.
 
 ## Security and privacy
@@ -73,14 +78,13 @@ They count only when an org admin applies them; from anyone else, including bots
 | Label | Use |
 |---|---|
 | `ai-review-override` | Accept the AI review's blocking findings (false positives) |
-| `ai-review` | Run the AI review on a pull request from a fork |
 | `large-pr` | Accept a pull request over 1,000 lines |
 | `no-tests-needed` | Accept a code change without test changes |
 
 ## Contributing from a fork
 
-Workflows on your pull request wait for a maintainer to approve them. After reading the diff, a
-maintainer adds the `ai-review` label to start the AI review. Expect both before checks turn green.
+On your first pull request to a repository, its workflows wait for a maintainer to approve them.
+After that, your pull requests are checked and reviewed automatically, like everyone else's.
 
 ## Questions
 
