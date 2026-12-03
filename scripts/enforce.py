@@ -46,6 +46,16 @@ def read(rel: str) -> str:
         return f.read()
 
 
+def comparable(ruleset: dict) -> dict:
+    """The ruleset as GitHub returns it: GitHub stores the OrganizationAdmin bypass actor without
+    an actor_id, so comparing ours (actor_id 1) would report drift on every run."""
+    out = json.loads(json.dumps(ruleset))
+    for actor in out.get("bypass_actors", []):
+        if actor.get("actor_type") == "OrganizationAdmin":
+            actor.pop("actor_id", None)
+    return out
+
+
 def subset(want, have) -> bool:
     """True if everything in `want` is present in `have` (GitHub adds defaults we don't set)."""
     if isinstance(want, dict):
@@ -296,7 +306,7 @@ class Enforcer:
             existing[summary["name"]] = self.gh.get(f"{r}/rulesets/{summary['id']}")
         for want in self.desired_rulesets(s, callers_present):
             have = existing.pop(want["name"], None)
-            ok = have is not None and subset(want, {k: have.get(k) for k in want})
+            ok = have is not None and subset(comparable(want), {k: have.get(k) for k in want})
             if not ok and self.apply:
                 if have:
                     self.gh.put(f"{r}/rulesets/{have['id']}", want)
