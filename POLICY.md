@@ -29,7 +29,7 @@ use is visible in the repository's rule insights. Nobody else, including teams a
 
 ## 2. Required checks
 
-Each repository carries two small caller workflows, managed by the enforcer:
+Each repository carries three small caller workflows, managed by the enforcer:
 
 | Check | What it does |
 |---|---|
@@ -38,8 +38,8 @@ Each repository carries two small caller workflows, managed by the enforcer:
 | `policy / vuln` | Dependency review: blocks new dependencies with high or critical CVEs and shows each new dependency's OpenSSF Scorecard. `govulncheck` for Go. |
 | `policy / secrets` | `gitleaks` on the pull request's commits. |
 | `policy / workflow-security` | `actionlint` and `zizmor` on changed workflows and actions. |
-| `gate / ai-review` | Gemini review of the diff. Posts inline comments; **fails on critical findings**. |
 | `gate / pr-hygiene` | At most 1,000 changed lines (lockfiles and generated code excluded); code changes must come with test changes. |
+| `agentduet/ai-review` | Gemini review of the diff, a minute or so after the other checks. Posts inline comments; **fails on critical findings**. |
 
 A repository's own checks (for example `DCO`, or its own test matrix) stay required as well.
 
@@ -51,7 +51,9 @@ A repository's own checks (for example `DCO`, or its own test matrix) stay requi
   placeholder logic, tests that assert nothing, and changes unrelated to the pull request.
 - Repository maintainers can add guidance in `.github/ai-review.md` on the default branch.
 - **Pull requests from forks** are reviewed only after a maintainer has read the diff and added the
-  `ai-review` label. Until then the check fails.
+  `ai-review` label. Until then the status fails.
+- It runs after the other checks, as a separate workflow from the default branch, and reports
+  the commit status `agentduet/ai-review`.
 - It never runs the pull request's code and has no tools: it reads the diff through the API and
   posts comments. Its output is advice; a human still approves.
 
@@ -79,9 +81,15 @@ repository applied them. Labels added by bots, AI agents or write-only collabora
 - **Personal data:** no customer data, call recordings, transcripts or phone numbers in
   repositories, test fixtures, logs or issues. Use synthetic data.
 - **Workflows:** default token permissions are read-only; each job asks for what it needs.
-  `pull_request_target` is used only where the job never checks out or runs pull request code.
+  Pull request code runs only on `pull_request`, with a read-only token and no secrets. The AI
+  review needs the Gemini key, so it runs afterwards on `workflow_run` from the default branch,
+  and never checks out or runs pull request code. `pull_request_target` is not used (GitHub blocks
+  it in public repositories by default).
   Only GitHub-owned, verified-creator and explicitly allowed actions can run. Workflows from
   outside contributors need a maintainer's approval before they run. Self-hosted runners are disabled.
+- **Changes to workflows:** a pull request's own workflows run on `pull_request`, so a change
+  under `.github/` could weaken or imitate a check before anyone reviews it. That is why
+  `.github/` needs a code owner's review: read workflow changes line by line before approving.
 - **Dependencies:** every new dependency is named in the pull request description with the
   reason it's needed. Dependabot keeps dependencies and action versions current, waiting 7 days
   after a release before proposing it.

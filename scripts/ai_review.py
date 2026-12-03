@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """AgentDuet AI review: reviews a pull request's diff with the Gemini API.
 
-Runs under pull_request_target. It never checks out or runs the pull request's code: it reads
-the diff through the GitHub API, sends a filtered and redacted copy to Gemini, and posts one
-review. It exits 1 (failing the required check) when blocking findings remain and no maintainer
-has applied the override label.
+Runs on workflow_run, after the "AgentDuet PR gate" workflow finishes for a pull request. The
+workflow_run workflow comes from the default branch, so the pull request cannot change it, and
+it never checks out or runs the pull request's code: it reads the diff through the GitHub API,
+sends a filtered and redacted copy to Gemini, posts one review, and sets the required commit
+status `agentduet/ai-review` on the pull request's head commit.
 
 Environment: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_EVENT_PATH, GEMINI_API_KEY, GEMINI_MODEL,
-FAIL_ON (critical|high|medium|low), MAX_DIFF_LINES.
+FAIL_ON (critical|high|medium|low), MAX_DIFF_LINES, RUN_URL.
 """
 
 from __future__ import annotations
@@ -362,52 +363,101 @@ def review(gh: GitHub, repo: str, pr: dict, fail_on: list[str]) -> int:
     return finish(f"{neutralize(result.get('summary') or '', 3000)}\n\n{meta}", findings)
 
 
+STATUS_CONTEXT = "agentduet/ai-review"
+
+
+class Status:
+    """The required commit status on the pull request's head commit."""
+
+    def __init__(self, gh: GitHub, repo: str, sha: str):
+        self.gh, self.repo, self.sha = gh, repo, sha
+        self.url = os.environ.get("RUN_URL") or None
+
+    def set(self, state: str, description: str) -> None:
+        body = {"state": state, "context": STATUS_CONTEXT, "description": description[:140]}
+        if self.url:
+            body["target_url"] = self.url
+        self.gh.post(f"/repos/{self.repo}/statuses/{self.sha}", body)
+        print(f"Status {STATUS_CONTEXT}: {state}: {description}")
+
+
+def find_pull_request(gh: GitHub, repo: str, event: dict) -> dict | None:
+    """The open pull request whose head is the commit this run is for."""
+    if "pull_request" in event:  # direct trigger (local testing)
+        return gh.get(f"/repos/{repo}/pulls/{event['pull_request']['number']}")
+    run = event["workflow_run"]
+    sha = run["head_sha"]
+    numbers = [p["number"] for p in run.get("pull_requests") or []]
+    if not numbers:  # GitHub leaves pull_requests empty for forks: look the PR up by branch
+        owner = (run.get("head_repository") or {}).get("owner", {}).get("login", "")
+        branch = run.get("head_branch") or ""
+        query = urllib.parse.urlencode({"state": "open", "head": f"{owner}:{branch}"})
+        numbers = [p["number"] for p in gh.paginate(f"/repos/{repo}/pulls?{query}")]
+    for number in numbers:
+        pr = gh.get(f"/repos/{repo}/pulls/{number}")
+        if pr["head"]["sha"] == sha and pr["base"]["repo"]["full_name"] == repo:
+            return pr
+    return None
+
+
+def run(gh: GitHub, repo: str, pr: dict, status: Status, fail_on: list[str]) -> None:
+    number, head = pr["number"], pr["head"]["sha"]
+    labels = {label["name"] for label in pr.get("labels") or []}
+
+    if pr["user"]["login"] == "dependabot[bot]":
+        status.set("success", "Dependabot pull request: covered by dependency review")
+        return
+    if pr.get("draft"):
+        status.set("pending", "Draft: the review runs when the pull request is ready for review")
+        return
+
+    override = maintainer_applied(gh, repo, number, OVERRIDE_LABEL, labels)
+    if pr["head"]["repo"] is None or pr["head"]["repo"]["full_name"] != repo:
+        if not maintainer_applied(gh, repo, number, FORK_LABEL, labels):
+            if override:
+                status.set("success", f"Fork: AI review not run; accepted by {override}")
+                return
+            msg = f"Fork pull request: a maintainer must check the diff and add the '{FORK_LABEL}' label"
+            write_summary(f"❌ {msg}")
+            status.set("failure", msg)
+            return
+
+    blocking = previous_blocking(gh, repo, number, head)
+    if blocking is not None:
+        print(f"Commit {head[:7]} was already reviewed: {blocking} blocking finding(s).")
+    else:
+        status.set("pending", "AI review in progress")
+        blocking = review(gh, repo, pr, fail_on)
+
+    if blocking and override:
+        write_summary(f"⚠️ {blocking} blocking finding(s) accepted by {override} (`{OVERRIDE_LABEL}`).")
+        status.set("success", f"{blocking} blocking finding(s) accepted by {override}")
+    elif blocking:
+        status.set("failure", f"{blocking} blocking finding(s): fix them, or a maintainer applies {OVERRIDE_LABEL}")
+    else:
+        status.set("success", "No blocking findings")
+
+
 def main() -> None:
     repo = os.environ["GITHUB_REPOSITORY"]
     gh = GitHub(os.environ["GITHUB_TOKEN"])
-    number = load_event()["pull_request"]["number"]
-    pr = gh.get(f"/repos/{repo}/pulls/{number}")
-    labels = {label["name"] for label in pr.get("labels") or []}
     fail_on_level = (os.environ.get("FAIL_ON") or "critical").strip().lower()
     if fail_on_level not in SEVERITIES:
         fail_on_level = "critical"
     fail_on = SEVERITIES[: SEVERITIES.index(fail_on_level) + 1]
 
-    if pr["user"]["login"] == "dependabot[bot]":
-        write_summary("Dependabot pull request: AI review skipped (dependency-review checks it).")
+    pr = find_pull_request(gh, repo, load_event())
+    if pr is None:
+        print("No open pull request has this commit as its head (closed, or a newer push). Nothing to do.")
         return
-
-    override = maintainer_applied(gh, repo, number, OVERRIDE_LABEL, labels)
-    head_repo = (pr["head"].get("repo") or {}).get("full_name")
-    if head_repo != repo and not maintainer_applied(gh, repo, number, FORK_LABEL, labels):
-        if override:
-            write_summary(f"Fork pull request: AI review not run; `{OVERRIDE_LABEL}` applied by {override}.")
-            return
-        msg = (
-            f"This pull request comes from a fork. A maintainer must look over the diff and add the "
-            f"`{FORK_LABEL}` label to run the AI review."
-        )
-        print(f"::error::{msg}")
-        write_summary(f"❌ {msg}")
-        sys.exit(1)
-
-    blocking = previous_blocking(gh, repo, number, pr["head"]["sha"])
-    if blocking is not None:
-        print(f"Commit {pr['head']['sha'][:7]} was already reviewed: {blocking} blocking finding(s).")
-    else:
-        try:
-            blocking = review(gh, repo, pr, fail_on)
-        except RuntimeError as e:
-            print(f"::error::{e}")
-            write_summary(f"❌ AI review could not run: {e}")
-            sys.exit(1)
-
-    if blocking and override:
-        write_summary(f"⚠️ {blocking} blocking finding(s) accepted by {override} (`{OVERRIDE_LABEL}`).")
-        return
-    if blocking:
-        print(f"::error::{blocking} blocking finding(s). Fix them, or a maintainer can apply `{OVERRIDE_LABEL}`.")
-        sys.exit(1)
+    status = Status(gh, repo, pr["head"]["sha"])
+    try:
+        run(gh, repo, pr, status, fail_on)
+    except Exception as e:  # report every failure on the pull request, then fail the job
+        print(f"::error::{e}")
+        write_summary(f"❌ AI review could not run: {e}")
+        status.set("error", f"AI review could not run: {e}")
+        raise
 
 
 if __name__ == "__main__":

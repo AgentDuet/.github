@@ -1,25 +1,22 @@
-# This repository's own PR gate. pull_request_target runs the base branch's workflow, and the
-# scripts are checked out at the base commit, so a pull request cannot change what reviews it.
+# This repository's own PR gate, using the pull request's own version of the workflow and scripts.
 name: AgentDuet PR gate
 
 on:
-  pull_request_target:  # zizmor: ignore[dangerous-triggers]
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 permissions: {}
 
 concurrency:
   group: agentduet-pr-gate-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   gate:
     uses: ./.github/workflows/pr-gate.yml
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
     with:
-      policy_ref: ${{ github.event.pull_request.base.sha }}
+      policy_ref: ${{ github.event.pull_request.head.sha }}
       require_tests: false
-    secrets:
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY_PUBLIC }}
