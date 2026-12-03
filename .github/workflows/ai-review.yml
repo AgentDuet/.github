@@ -16,7 +16,7 @@ on:
       fail_on:
         description: Lowest severity that fails the status (critical, high, medium, low).
         type: string
-        default: critical
+        default: medium
       max_diff_lines:
         type: number
         default: 3000

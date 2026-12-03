@@ -11,10 +11,15 @@ This repo is the AgentDuet org's engineering policy as code. Read `POLICY.md` an
   review runs on `workflow_run` after "AgentDuet PR gate" and sets the commit status `agentduet/ai-review`.
 - Org Actions settings applied 2026-12-03: allow only GitHub-owned + verified + `AgentDuet/*`,
   `astral-sh/setup-uv@*`, `google-github-actions/run-gemini-cli@*`; fork PR workflows need approval for
-  all outside contributors; self-hosted runners disabled. Backup of the previous settings was taken.
+  first-time contributors only (changed from all outside contributors on 2026-12-03); self-hosted runners disabled. Backup of the previous settings was taken.
 - **SHA pinning is deferred** on purpose (open item in POLICY.md). Don't enable it unasked.
 - `@AgentDuet/principal` (org leads, made visible 2026-12-03) is the code owner team.
 - Override labels count only when applied by someone with **admin** role.
+- **Fully automated merges** (decided 2026-12-03): no human approval; the author merges once checks and
+  the AI review pass. Gemini blocks at **medium and above**; admins step in only then. Code owner
+  (principal) approval only for `/.github/` and `/CODEOWNERS`; dependency files are not owned.
+  Every PR is reviewed, forks included (no `ai-review` fork label any more). Dependabot PRs are
+  skipped on purpose (decided 2026-12-03): no Dependabot copy of the key. **No spend caps in the workflow**: Google Cloud budget only.
 - Actions are on their Node 24 majors (checkout v7, setup-* v7, dependency-review v5,
   create-github-app-token v3, setup-uv v10.4.1 which has no moving major tag).
 
@@ -43,8 +48,10 @@ Lessons from the pilot:
 - Legacy rulesets are enforced alongside ours, and their bypass lists don't include org admins:
   `--admin` merges fail until they are pruned (`enforce.py --apply --prune-legacy --repo X`).
 - The enforcer's own pull requests need `ENFORCER_COMMIT_AUTHOR="Name <email>"` for DCO.
-- Every merge now needs a second person's approval or the user's own `--admin` bypass; Claude may
-  not use `--admin` (session permissions deny it).
+- Claude may not use `--admin` merges (session permissions deny it). This repo still needs a principal
+  approval on every PR (its CODEOWNERS is `*`), so the user merges here.
+- CODEOWNERS is only created when missing: repos rolled out earlier (adapters) keep the old
+  dependency-file entries until they are edited by hand.
 
 Next:
 1. Roll out one repo at a time, same steps as adapters: files PR, review failures with the user,
