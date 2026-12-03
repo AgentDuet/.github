@@ -33,7 +33,8 @@ Locally, with an org owner's token (`gh auth refresh -s admin:org` first):
 
 ```
 GH_TOKEN=$(gh auth token) python3 scripts/enforce.py              # report only
-GH_TOKEN=$(gh auth token) python3 scripts/enforce.py --apply --repo agentduet-adapters
+ENFORCER_COMMIT_AUTHOR="$(git config user.name) <$(git config user.email)>" \
+  GH_TOKEN=$(gh auth token) python3 scripts/enforce.py --apply --repo agentduet-adapters
 ```
 
 In Actions it uses a GitHub App owned by the org, with these permissions:
