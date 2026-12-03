@@ -62,6 +62,8 @@ jobs:
           GO: ${{ steps.detect.outputs.go }}
           PY: ${{ steps.detect.outputs.python }}
           PY_TESTS: ${{ steps.detect.outputs.py_tests }}
+          PY_EXTRAS: ${{ steps.detect.outputs.py_extras }}
+          PY_GROUPS: ${{ steps.detect.outputs.py_groups }}
           NODE: ${{ steps.detect.outputs.node }}
         run: |
           set -euo pipefail
@@ -75,7 +77,15 @@ jobs:
             for f in requirements-dev.txt requirements-test.txt dev-requirements.txt; do
               if [ -f "$f" ]; then pip install -r "$f"; fi
             done
-            if [ -f pyproject.toml ] || [ -f setup.py ]; then pip install -e ".[dev,test]"; fi
+            if [ -f pyproject.toml ]; then
+              # Every extra and every dependency group (PEP 735), as `uv sync --all-extras` does.
+              # Names come from scripts/detect.sh. `pip install --group` needs pip 25.1+ (upgraded above).
+              if [ -n "$PY_EXTRAS" ]; then pip install -e ".[$PY_EXTRAS]"; else pip install -e .; fi
+              read -ra groups <<< "$PY_GROUPS"
+              for g in "${groups[@]}"; do pip install --group "$g"; done
+            elif [ -f setup.py ]; then
+              pip install -e ".[dev,test]"
+            fi
             if [ "$PY_TESTS" = true ]; then pip install pytest; fi
           fi
           if [ "$NODE" = true ]; then

@@ -8,3 +8,5 @@ This repository holds the org's policy workflows and scripts. When reviewing it,
 - Ways a pull request author, bot or write-only collaborator could get an override label accepted.
 - Data sent to the Gemini API: secrets or sensitive files must be filtered or masked first.
 - Changes to rulesets or the enforcer that would weaken protection on any repository.
+- Tool facts that are newer than some models know: `pip install --group <name>` installs a PEP 735
+  dependency group (pip 25.1+); `actions/checkout` is at v7 and `astral-sh/setup-uv` at v10.
