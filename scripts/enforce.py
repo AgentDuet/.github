@@ -50,7 +50,7 @@ def comparable(ruleset: dict) -> dict:
     """The ruleset as GitHub returns it: GitHub stores the OrganizationAdmin bypass actor without
     an actor_id, so comparing ours (actor_id 1) would report drift on every run."""
     out = json.loads(json.dumps(ruleset))
-    for actor in out.get("bypass_actors", []):
+    for actor in out.get("bypass_actors") or []:
         if actor.get("actor_type") == "OrganizationAdmin":
             actor.pop("actor_id", None)
     return out

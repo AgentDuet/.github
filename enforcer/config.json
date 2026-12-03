@@ -12,7 +12,7 @@
     "extra_checks": [],
     "require_tests": true,
     "max_changed_lines": 1000,
-    "ai_fail_on": "critical",
+    "ai_fail_on": "medium",
     "python_version": "",
     "setup_command": "",
     "test_command": ""
