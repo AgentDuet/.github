@@ -10,6 +10,7 @@
 
 GH_TOKEN: a token with org administration (the enforcer GitHub App, or an org owner's token).
 ISSUE_TOKEN: token for the drift issue (defaults to GH_TOKEN).
+ENFORCER_COMMIT_AUTHOR: "Name <email>" for the enforcer's commits and their DCO sign-off.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import sys
 import urllib.parse
 
@@ -249,7 +251,7 @@ class Enforcer:
             if e.status != 404:
                 raise
             self.gh.post(f"{r}/git/refs", {"ref": f"refs/heads/{branch}", "sha": base_sha})
-        author = self.cfg.get("commit_author")
+        author = commit_author(self.cfg)
         for path, text in files.items():
             body = {
                 "message": f"Apply AgentDuet policy: {path}" + (
@@ -359,6 +361,16 @@ class Enforcer:
         if ok_repos:
             lines += ["", "Fully compliant: " + ", ".join(ok_repos)]
         return "\n".join(lines), any(r[2] == "drift" for r in drift)
+
+
+def commit_author(cfg: dict) -> dict | None:
+    """Author (and DCO sign-off) for the enforcer's commits: ENFORCER_COMMIT_AUTHOR="Name <email>",
+    else commit_author in the config. Without one, commits carry no sign-off and fail DCO."""
+    value = os.environ.get("ENFORCER_COMMIT_AUTHOR", "").strip()
+    m = re.fullmatch(r"(.+?)\s*<([^<>\s]+@[^<>\s]+)>", value)
+    if m:
+        return {"name": m.group(1).strip(), "email": m.group(2)}
+    return cfg.get("commit_author")
 
 
 def update_issue(token: str, cfg: dict, body: str, drift: bool) -> None:
