@@ -1,7 +1,9 @@
 # Contributing
 
 Thank you for helping. This is the default guide for AgentDuet repositories; a repository's own
-`CONTRIBUTING.md` takes precedence. All public repositories follow the
+`CONTRIBUTING.md` takes precedence. **Start with the five-minute
+[contributor guide](https://github.com/AgentDuet/.github/blob/main/CONTRIBUTOR_GUIDE.md)**: what
+every pull request needs, how it gets merged, and how to fix each check. The full rules are in the
 [AgentDuet engineering policy](https://github.com/AgentDuet/.github/blob/main/POLICY.md).
 
 ## Making a change
