@@ -108,13 +108,39 @@ class Ruleset(unittest.TestCase):
         allowed = self.rule(ruleset, "pull_request")["parameters"]["allowed_merge_methods"]
         self.assertIn(self.rule(ruleset, "merge_queue")["parameters"]["merge_method"].lower(), allowed)
 
-    def test_repositories_with_their_own_checks_opt_out(self):
-        for name in ["agentduet-desktop"]:
-            with self.subTest(repo=name):
-                self.assertFalse(self.enforcer.settings(name)["merge_queue"])
-        for name in ["voice-cloning-tts", "agentduet-pipecat"]:
+    def test_every_configured_repository_gets_the_queue(self):
+        # Each repository's own required checks (extra_checks) run on merge_group by now.
+        for name in self.enforcer.cfg["repos"]:
             with self.subTest(repo=name):
                 self.assertTrue(self.enforcer.settings(name)["merge_queue"])
+
+    def test_a_repository_can_opt_out(self):
+        cfg = json.loads(json.dumps(self.enforcer.cfg))
+        cfg["repos"]["agentduet-samples"]["merge_queue"] = False
+        settings = Enforcer(None, cfg, apply=False, prune=False).settings("agentduet-samples")
+        self.assertFalse(settings["merge_queue"])
+
+
+class DesktopBuildTest(unittest.TestCase):
+    """desktop's tests are scripts run by its own required `tests` check, and its extras compile
+    native code (llama.cpp, whisper.cpp), so build-test installs the package and compiles it."""
+
+    def setUp(self):
+        with open(os.path.join(ROOT, "enforcer", "config.json"), encoding="utf-8") as f:
+            self.enforcer = Enforcer(None, json.load(f), apply=False, prune=False)
+
+    def test_policy_caller_passes_the_commands(self):
+        caller = self.enforcer.render_callers(self.enforcer.settings("agentduet-desktop"))[
+            ".github/workflows/agentduet-policy.yml"]
+        self.assertIn('python_version: "3.12"', caller)
+        self.assertIn('setup_command: "pip install ."', caller)
+        self.assertIn('test_command: "python -m compileall -q src tests entry.py"', caller)
+
+    def test_other_repositories_keep_the_defaults(self):
+        caller = self.enforcer.render_callers(self.enforcer.settings("agentduet-samples"))[
+            ".github/workflows/agentduet-policy.yml"]
+        self.assertNotIn("setup_command", caller)
+        self.assertNotIn("test_command", caller)
 
 
 if __name__ == "__main__":
