@@ -61,12 +61,18 @@ CREDENTIAL_FILE = re.compile(
     re.IGNORECASE,
 )
 TEMPLATE_FILE = re.compile(r"\.(example|sample|template|dist)$", re.IGNORECASE)
-# A PEM private key header on an added line (not context or removed lines, not this source file).
+# A PEM private key header anywhere on an added line (indented, quoted or embedded too), but not
+# on context or removed lines. Code that spells out the whole header on an added line is flagged
+# as well: that can't be told apart from an embedded key, and the override covers it.
 PRIVATE_KEY = re.compile(r"^\+.*-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----", re.MULTILINE)
 
 
-def blocked_file_finding(path: str, patch: str | None) -> dict | None:
-    """A blocking finding when a changed file is a private key or a credentials file, else None."""
+def blocked_file_finding(path: str, status: str, patch: str | None) -> dict | None:
+    """A blocking finding when a changed file is a private key or a credentials file, else None.
+
+    Deleting such a file is never blocked: that is how a leak gets cleaned up."""
+    if status == "removed":
+        return None
     if patch and PRIVATE_KEY.search(patch):
         return {
             "path": path, "line": 0, "severity": "critical", "category": "security",
@@ -358,7 +364,7 @@ def review(gh: GitHub, repo: str, pr: dict, fail_on: list[str]) -> int:
     for f in gh.paginate(f"/repos/{repo}/pulls/{number}/files"):
         path, status = f["filename"], f["status"]
         patch = f.get("patch")
-        blocked = None if status == "removed" else blocked_file_finding(path, patch)
+        blocked = blocked_file_finding(path, status, patch)
         if blocked:
             synthetic.append(blocked)
         if status == "removed":

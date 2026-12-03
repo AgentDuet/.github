@@ -18,16 +18,16 @@ KEY_PATCH = f"@@ -0,0 +1,3 @@\n+-----BEGIN OPENSSH {MARKER}\n+abc\n+-----END OPE
 
 class BlockedFileFinding(unittest.TestCase):
     # subTest: a failing case is reported and the loop goes on to the next one.
-    def assertBlocks(self, path, patch="@@ -0,0 +1 @@\n+X=1", severity="high"):
-        with self.subTest(path=path, patch=patch):
-            finding = blocked_file_finding(path, patch)
+    def assertBlocks(self, path, patch="@@ -0,0 +1 @@\n+X=1", severity="high", status="added"):
+        with self.subTest(path=path, status=status, patch=patch):
+            finding = blocked_file_finding(path, status, patch)
             self.assertIsNotNone(finding)
             self.assertEqual(finding["severity"], severity)
             self.assertEqual(finding["path"], path)
 
-    def assertAllowed(self, path, patch="@@ -0,0 +1 @@\n+X=1"):
-        with self.subTest(path=path, patch=patch):
-            self.assertIsNone(blocked_file_finding(path, patch))
+    def assertAllowed(self, path, patch="@@ -0,0 +1 @@\n+X=1", status="added"):
+        with self.subTest(path=path, status=status, patch=patch):
+            self.assertIsNone(blocked_file_finding(path, status, patch))
 
     def test_env_files_block(self):
         for path in [".env", "app/.env", ".env.local", ".env.production", "svc/.env.prod.local", ".ENV"]:
@@ -63,12 +63,34 @@ class BlockedFileFinding(unittest.TestCase):
         for path in ["certs/server.pem", "src/fixtures.py", "README.md"]:
             self.assertBlocks(path, patch=KEY_PATCH, severity="critical")
 
-    def test_private_key_only_on_added_lines(self):
+    def test_indented_or_embedded_private_key_blocks(self):
+        indented = f"@@ -0,0 +1,2 @@\n+  -----BEGIN RSA {MARKER}\n+  abc"
+        in_json = f"@@ -1 +1 @@\n-{{}}\n+{{\"key\": \"-----BEGIN EC {MARKER}\\nabc\"}}"
+        in_yaml = f"@@ -0,0 +1,2 @@\n+tls_key: |\n+    -----BEGIN {MARKER}"
+        for path, patch in [("config.py", indented), ("config.json", in_json), ("values.yaml", in_yaml)]:
+            self.assertBlocks(path, patch=patch, severity="critical")
+
+    def test_private_key_header_only_on_added_lines(self):
         removed = f"@@ -1,3 +0,0 @@\n------BEGIN RSA {MARKER}\n-abc\n------END RSA {MARKER}"
         context = f"@@ -1,2 +1,3 @@\n if line == \"-----BEGIN RSA {MARKER}\":\n+    x = 1\n     pass"
-        mention = f"@@ -0,0 +1 @@\n+    if \"{MARKER}\" in patch:"
-        for patch in [removed, context, mention]:
-            self.assertAllowed("src/check.py", patch=patch)
+        no_header = f"@@ -0,0 +1 @@\n+    if \"{MARKER}\" in patch:"
+        for patch in [removed, context, no_header]:
+            self.assertAllowed("src/check.py", patch=patch, status="modified")
+
+    def test_code_spelling_out_the_full_header_is_flagged(self):
+        # Can't be told apart from an embedded key; documented in ai_review.py, the override covers it.
+        code = f"@@ -0,0 +1 @@\n+    if \"-----BEGIN RSA {MARKER}\" in text:"
+        self.assertBlocks("src/check.py", patch=code, severity="critical", status="modified")
+
+    def test_deleting_a_credentials_file_or_key_is_allowed(self):
+        for path, patch in [(".env", "@@ -1 +0,0 @@\n-TOKEN=abc"), ("release.jks", None),
+                            ("certs/server.pem", f"@@ -1 +0,0 @@\n------BEGIN RSA {MARKER}")]:
+            self.assertAllowed(path, patch=patch, status="removed")
+
+    def test_changing_or_renaming_a_credentials_file_still_blocks(self):
+        # The file stays in the repository either way; only deleting it cleans up.
+        self.assertBlocks(".env", patch="@@ -1,2 +1 @@\n-TOKEN=abc\n KEEP=1", status="modified")
+        self.assertBlocks("config/.env", patch=None, status="renamed")
 
     def test_private_key_wins_over_credentials_file(self):
         self.assertBlocks(".env", patch=KEY_PATCH, severity="critical")
