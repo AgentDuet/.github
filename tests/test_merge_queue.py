@@ -11,7 +11,7 @@ import unittest
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from ai_review import latest_review_state, queue_verdict, queued_pull_request  # noqa: E402
+from ai_review import latest_review_state, queue_verdict, queued_pull_requests  # noqa: E402
 from enforce import Enforcer  # noqa: E402
 
 REPO = "AgentDuet/agentduet-samples"
@@ -28,21 +28,25 @@ def status(state, login="github-actions[bot]", context="agentduet/ai-review"):
 
 class QueuedPullRequest(unittest.TestCase):
     def test_queue_branch_gives_the_pull_request_number(self):
-        self.assertEqual(queued_pull_request(run(), REPO), 13)
-        self.assertEqual(queued_pull_request(run(branch=f"gh-readonly-queue/release/v2/pr-7-{SHA}"), REPO), 7)
+        self.assertEqual(queued_pull_requests(run(), REPO), [13])
+        self.assertEqual(queued_pull_requests(run(branch=f"gh-readonly-queue/release/v2/pr-7-{SHA}"), REPO), [7])
+
+    def test_a_branch_naming_several_pull_requests_gives_all_of_them(self):
+        branch = f"gh-readonly-queue/main/pr-12-{SHA}-pr-13-{SHA}"
+        self.assertEqual(queued_pull_requests(run(branch=branch), REPO), [12, 13])
 
     def test_pull_request_runs_are_not_queue_runs(self):
-        self.assertIsNone(queued_pull_request(run(event="pull_request"), REPO))
+        self.assertEqual([], queued_pull_requests(run(event="pull_request"), REPO))
 
     def test_queue_branch_name_alone_is_not_enough(self):
         # A fork can name a branch like a queue branch; only GitHub's merge_group event counts.
-        self.assertIsNone(queued_pull_request(run(event="pull_request"), REPO))
-        self.assertIsNone(queued_pull_request(run(repo="someone/agentduet-samples"), REPO))
+        self.assertEqual([], queued_pull_requests(run(event="pull_request"), REPO))
+        self.assertEqual([], queued_pull_requests(run(repo="someone/agentduet-samples"), REPO))
 
     def test_malformed_queue_branches_are_ignored(self):
         for branch in ["gh-readonly-queue/main/pr-13", "main", f"gh-readonly-queue/main/pr-x-{SHA}", ""]:
             with self.subTest(branch=branch):
-                self.assertIsNone(queued_pull_request(run(branch=branch), REPO))
+                self.assertEqual([], queued_pull_requests(run(branch=branch), REPO))
 
 
 class CarriedOverResult(unittest.TestCase):
@@ -57,10 +61,20 @@ class CarriedOverResult(unittest.TestCase):
         self.assertIsNone(latest_review_state([]))
 
     def test_only_success_passes_the_queue(self):
-        self.assertEqual(queue_verdict("success", 13, SHA)[0], "success")
+        self.assertEqual(queue_verdict([(13, SHA, "success")])[0], "success")
         for state in ["failure", "pending", "error", None]:
             with self.subTest(state=state):
-                self.assertEqual(queue_verdict(state, 13, SHA)[0], "failure")
+                self.assertEqual(queue_verdict([(13, SHA, state)])[0], "failure")
+
+    def test_every_queued_pull_request_must_pass(self):
+        self.assertEqual(queue_verdict([(12, SHA, "success"), (13, SHA, "success")])[0], "success")
+        state, text = queue_verdict([(12, SHA, "success"), (13, SHA, "failure")])
+        self.assertEqual(state, "failure")
+        self.assertIn("#13", text)
+        self.assertNotIn("#12", text)
+
+    def test_no_pull_requests_is_not_a_pass(self):
+        self.assertEqual(queue_verdict([])[0], "failure")
 
 
 class Ruleset(unittest.TestCase):

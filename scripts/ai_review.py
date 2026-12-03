@@ -454,18 +454,22 @@ class Status:
 
 
 # The merge queue's test branches: gh-readonly-queue/<base branch>/pr-<number>-<base sha>.
-QUEUE_BRANCH = re.compile(r"^gh-readonly-queue/.+/pr-(\d+)-[0-9a-f]{40}$")
+# Every pr-<number>-<sha> part is read, in case a branch ever names more than one pull request.
+QUEUE_BRANCH = re.compile(r"^gh-readonly-queue/.+/pr-\d+-[0-9a-f]{40}(-pr-\d+-[0-9a-f]{40})*$")
+QUEUE_ENTRY = re.compile(r"pr-(\d+)-[0-9a-f]{40}")
 ACTIONS_BOT = "github-actions[bot]"
 
 
-def queued_pull_request(run: dict, repo: str) -> int | None:
-    """The pull request a merge queue test commit belongs to; None for any other run."""
+def queued_pull_requests(run: dict, repo: str) -> list[int]:
+    """The pull requests in a merge queue test commit; empty for any other run."""
     if run.get("event") != "merge_group":
-        return None
+        return []
     if (run.get("head_repository") or {}).get("full_name") != repo:
-        return None
-    match = QUEUE_BRANCH.match(run.get("head_branch") or "")
-    return int(match.group(1)) if match else None
+        return []
+    branch = run.get("head_branch") or ""
+    if not QUEUE_BRANCH.match(branch):
+        return []
+    return sorted({int(n) for n in QUEUE_ENTRY.findall(branch.split('/', 1)[1])})
 
 
 def latest_review_state(statuses: list[dict]) -> str | None:
@@ -477,23 +481,29 @@ def latest_review_state(statuses: list[dict]) -> str | None:
     return None
 
 
-def queue_verdict(state: str | None, number: int, head: str) -> tuple[str, str]:
-    if state == "success":
-        return "success", f"AI review passed on #{number} at {head[:7]}"
-    return "failure", f"#{number} has no passing AI review at {head[:7]} ({state or 'none'})"
+def queue_verdict(results: list[tuple[int, str, str | None]]) -> tuple[str, str]:
+    """results: (number, head sha, review state) for each queued pull request. Passes only if
+    there is at least one and every one has a passing review."""
+    failed = [f"#{n} at {head[:7]} ({state or 'none'})" for n, head, state in results if state != "success"]
+    if results and not failed:
+        return "success", "AI review passed on " + ", ".join(f"#{n} at {h[:7]}" for n, h, _ in results)
+    return "failure", "No passing AI review: " + (", ".join(failed) or "no pull request found")
 
 
-def copy_review_to_queue(gh: GitHub, repo: str, queue_sha: str, number: int) -> None:
-    """A merge queue test commit gets the queued pull request's review result: the same diff was
-    reviewed on the pull request (and any override applied there), so Gemini isn't called again."""
+def copy_review_to_queue(gh: GitHub, repo: str, queue_sha: str, numbers: list[int]) -> None:
+    """A merge queue test commit gets the queued pull requests' review results: the same diffs were
+    reviewed on the pull requests (and any override applied there), so Gemini isn't called again."""
     status = Status(gh, repo, queue_sha)
     try:
-        head = gh.get(f"/repos/{repo}/pulls/{number}")["head"]["sha"]
-        statuses = gh.get(f"/repos/{repo}/commits/{head}/statuses?per_page=100")
-        status.set(*queue_verdict(latest_review_state(statuses), number, head))
+        results = []
+        for number in numbers:
+            head = gh.get(f"/repos/{repo}/pulls/{number}")["head"]["sha"]
+            statuses = gh.paginate(f"/repos/{repo}/commits/{head}/statuses")
+            results.append((number, head, latest_review_state(statuses)))
+        status.set(*queue_verdict(results))
     except Exception as e:
         print(f"::error::{e}")
-        status.set("error", f"Could not read the AI review of #{number}: {e}")
+        status.set("error", f"Could not read the AI review of the queued pull requests: {e}")
         raise
 
 
@@ -575,8 +585,8 @@ def main() -> None:
     fail_on = SEVERITIES[: SEVERITIES.index(fail_on_level) + 1]
 
     event = load_event()
-    queued = queued_pull_request(event.get("workflow_run") or {}, repo)
-    if queued is not None:
+    queued = queued_pull_requests(event.get("workflow_run") or {}, repo)
+    if queued:
         copy_review_to_queue(gh, repo, event["workflow_run"]["head_sha"], queued)
         return
 
