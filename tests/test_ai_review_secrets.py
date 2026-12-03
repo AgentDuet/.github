@@ -9,22 +9,25 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
-from ai_review import committed_secret  # noqa: E402
+from ai_review import blocked_file_finding  # noqa: E402
 
 # Built at runtime so this file's own diff doesn't trip the private-key check or secret scanners.
 MARKER = "PRIVATE" + " KEY-----"
 KEY_PATCH = f"@@ -0,0 +1,3 @@\n+-----BEGIN OPENSSH {MARKER}\n+abc\n+-----END OPENSSH {MARKER}"
 
 
-class CommittedSecret(unittest.TestCase):
+class BlockedFileFinding(unittest.TestCase):
+    # subTest: a failing case is reported and the loop goes on to the next one.
     def assertBlocks(self, path, patch="@@ -0,0 +1 @@\n+X=1", severity="high"):
-        finding = committed_secret(path, patch)
-        self.assertIsNotNone(finding, path)
-        self.assertEqual(finding["severity"], severity, path)
-        self.assertEqual(finding["path"], path)
+        with self.subTest(path=path, patch=patch):
+            finding = blocked_file_finding(path, patch)
+            self.assertIsNotNone(finding)
+            self.assertEqual(finding["severity"], severity)
+            self.assertEqual(finding["path"], path)
 
     def assertAllowed(self, path, patch="@@ -0,0 +1 @@\n+X=1"):
-        self.assertIsNone(committed_secret(path, patch), path)
+        with self.subTest(path=path, patch=patch):
+            self.assertIsNone(blocked_file_finding(path, patch))
 
     def test_env_files_block(self):
         for path in [".env", "app/.env", ".env.local", ".env.production", "svc/.env.prod.local", ".ENV"]:

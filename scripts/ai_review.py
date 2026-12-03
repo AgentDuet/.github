@@ -65,7 +65,7 @@ TEMPLATE_FILE = re.compile(r"\.(example|sample|template|dist)$", re.IGNORECASE)
 PRIVATE_KEY = re.compile(r"^\+.*-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----", re.MULTILINE)
 
 
-def committed_secret(path: str, patch: str | None) -> dict | None:
+def blocked_file_finding(path: str, patch: str | None) -> dict | None:
     """A blocking finding when a changed file is a private key or a credentials file, else None."""
     if patch and PRIVATE_KEY.search(patch):
         return {
@@ -358,13 +358,13 @@ def review(gh: GitHub, repo: str, pr: dict, fail_on: list[str]) -> int:
     for f in gh.paginate(f"/repos/{repo}/pulls/{number}/files"):
         path, status = f["filename"], f["status"]
         patch = f.get("patch")
-        secret = None if status == "removed" else committed_secret(path, patch)
-        if secret:
-            synthetic.append(secret)
+        blocked = None if status == "removed" else blocked_file_finding(path, patch)
+        if blocked:
+            synthetic.append(blocked)
         if status == "removed":
             skipped.append((path, "deleted"))
-        elif secret:
-            skipped.append((path, f"{secret['title'].lower()}: contents not sent to the model"))
+        elif blocked:
+            skipped.append((path, f"{blocked['title'].lower()}: contents not sent to the model"))
         elif SENSITIVE.search(path):
             skipped.append((path, "sensitive file type: contents not sent to the model"))
         elif GENERATED.search(path):
