@@ -26,13 +26,15 @@ from common import GitHub, GitHubError, write_summary  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ACTIONS_APP_ID = 15368  # GitHub Actions: required checks must come from Actions, not any status poster
+# Check runs from the policy and PR-gate workflows, and the commit status set by the AI review.
 POLICY_CHECKS = [
     "policy / build-test", "policy / lint", "policy / vuln", "policy / secrets",
-    "policy / workflow-security", "gate / ai-review", "gate / pr-hygiene",
+    "policy / workflow-security", "gate / pr-hygiene", "agentduet/ai-review",
 ]
 CALLERS = {
     ".github/workflows/agentduet-policy.yml": "templates/workflows/agentduet-policy.yml",
     ".github/workflows/agentduet-pr-gate.yml": "templates/workflows/agentduet-pr-gate.yml",
+    ".github/workflows/agentduet-ai-review.yml": "templates/workflows/agentduet-ai-review.yml",
 }
 ISSUE_TITLE = "Policy drift report"
 
@@ -203,7 +205,7 @@ class Enforcer:
                     "" if ok else f"attached: {have}, expected {want}", fixed=self.apply)
 
     def check_files(self, repo: dict, s: dict, ref: str) -> bool:
-        """Returns True if both caller workflows exist on the default branch."""
+        """Returns True if all the caller workflows exist on the default branch."""
         name = repo["name"]
         if not s["manage_files"]:
             present = all(self.file(name, p, ref) is not None for p in CALLERS)
@@ -278,7 +280,7 @@ class Enforcer:
                 "Opened by the AgentDuet policy enforcer.\n\n"
                 "Adds or restores the files every public AgentDuet repository needs:\n\n"
                 + "\n".join(f"- `{p}`" for p in files)
-                + "\n\nOnce the two `agentduet-*` workflows are on the default branch, the enforcer makes "
+                + "\n\nOnce the `agentduet-*` workflows are on the default branch, the enforcer makes "
                 "their checks required. See [POLICY.md](https://github.com/AgentDuet/.github/blob/main/POLICY.md)."
             ),
         })
