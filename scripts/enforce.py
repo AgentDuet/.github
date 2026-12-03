@@ -367,8 +367,10 @@ def commit_author(cfg: dict) -> dict | None:
     """Author (and DCO sign-off) for the enforcer's commits: ENFORCER_COMMIT_AUTHOR="Name <email>",
     else commit_author in the config. Without one, commits carry no sign-off and fail DCO."""
     value = os.environ.get("ENFORCER_COMMIT_AUTHOR", "").strip()
-    m = re.fullmatch(r"(.+?)\s*<([^<>\s]+@[^<>\s]+)>", value)
-    if m:
+    if value:
+        m = re.fullmatch(r"(.+?)\s*<([^<>\s]+@[^<>\s]+)>", value)
+        if not m:
+            raise SystemExit(f'ENFORCER_COMMIT_AUTHOR must look like "Name <email>", got: {value!r}')
         return {"name": m.group(1).strip(), "email": m.group(2)}
     return cfg.get("commit_author")
 

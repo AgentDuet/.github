@@ -15,26 +15,37 @@ import sys
 
 try:
     import tomllib
-except ImportError:  # Python before 3.11
-    import tomli as tomllib  # type: ignore[no-redef]
+except ImportError:  # Python before 3.11: use tomli if present, else report nothing
+    try:
+        import tomli as tomllib  # type: ignore[no-redef]
+    except ImportError:
+        tomllib = None  # type: ignore[assignment]
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 
 def main() -> None:
     kind = sys.argv[1] if len(sys.argv) > 1 else ""
+    if kind not in ("extras", "groups"):
+        raise SystemExit("usage: pyproject_deps.py extras|groups")
+    if tomllib is None:
+        print(f"pyproject_deps.py: no TOML parser on Python {sys.version.split()[0]}; skipping {kind}", file=sys.stderr)
+        return
     try:
         with open("pyproject.toml", "rb") as f:
             data = tomllib.load(f)
-    except (OSError, tomllib.TOMLDecodeError):
+    except (OSError, ValueError) as e:  # TOMLDecodeError is a ValueError
+        print(f"pyproject_deps.py: cannot read pyproject.toml: {e}", file=sys.stderr)
         return
     if kind == "extras":
-        names, sep = data.get("project", {}).get("optional-dependencies", {}), ","
-    elif kind == "groups":
-        names, sep = data.get("dependency-groups", {}), " "
+        project = data.get("project")
+        table = project.get("optional-dependencies") if isinstance(project, dict) else None
+        sep = ","
     else:
-        raise SystemExit("usage: pyproject_deps.py extras|groups")
-    print(sep.join(n for n in names if NAME.fullmatch(n)))
+        table = data.get("dependency-groups")
+        sep = " "
+    names = table if isinstance(table, dict) else {}
+    print(sep.join(n for n in names if isinstance(n, str) and NAME.fullmatch(n)))
 
 
 if __name__ == "__main__":
