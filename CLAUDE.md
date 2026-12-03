@@ -87,10 +87,9 @@ Next:
    rulesets, re-apply to require checks, create `ai-review-override`, add the CONTRIBUTOR_GUIDE.md
    link to its CONTRIBUTING.md. Then agentduet-samples, agentduet-pipecat, agentduet-desktop
    (desktop: not on the org security configuration; decide on the `direct-push` team bypass).
-3. Confirm that code owner approval is enforced with 0 required approvals (GitHub's docs don't
-   say; Gemini claims it isn't). Test: .github #10 (CODEOWNERS `*`) after the override and with
-   threads resolved: still BLOCKED means enforced. If not enforced, the `.github/` gate is gone:
-   go back to 1 required approval, or protect `.github/` some other way, and tell the user.
+3. Done 2026-12-03: code owner approval **is** enforced with 0 required approvals. .github #10
+   (CODEOWNERS `*`) stayed BLOCKED with all 10 checks green, the override applied, every thread
+   resolved and the branch up to date; the user merged it with `--admin`.
 4. Confirm the AI review on the first real adapters pull request.
 5. The user creates the enforcer GitHub App (permissions in README), sets `ENFORCER_APP_ID`,
    `ENFORCER_APP_PRIVATE_KEY`; later `ENFORCER_APPLY=true`. Small follow-up: let the enforcer
