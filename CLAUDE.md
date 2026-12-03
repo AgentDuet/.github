@@ -30,14 +30,29 @@ This repo is the AgentDuet org's engineering policy as code. Read `POLICY.md` an
 
 ## Status and next steps (as of 2026-12-03)
 
-Done: org Actions hardening; Gemini org secret; principal team visible; policy repo live with
-PRs #1-#3 merged and `v1` at the current main; end-to-end run (all 7 checks + Gemini review) green.
+Done:
+- Org Actions hardening; Gemini org secret; principal team visible; policy repo live (PRs #1-#7),
+  `v1` moved after each merge.
+- **agentduet-adapters is fully under the policy**: policy workflows, CODEOWNERS and dependabot.yml
+  merged (adapters #3); legacy rulesets pruned; all 7 policy checks plus `agentduet/ai-review` and
+  `DCO` required on main. Its Gemini tests were fixed to run without an API key (adapters #4).
 
-1. Pilot: `enforce.py --apply --repo agentduet-adapters` (needs `gh auth refresh -s workflow`).
-   Opens a PR adding the 3 policy workflows, CODEOWNERS, dependabot.yml; adds the two rulesets.
-   Existing rulesets stay until `--prune-legacy` is approved.
-2. Create the enforcer GitHub App (permissions in README), set `ENFORCER_APP_ID`,
+Lessons from the pilot:
+- A re-run of a workflow keeps its original reusable-workflow definition; after moving `v1`,
+  close and reopen the PR (or push) to pick up the new policy.
+- Legacy rulesets are enforced alongside ours, and their bypass lists don't include org admins:
+  `--admin` merges fail until they are pruned (`enforce.py --apply --prune-legacy --repo X`).
+- The enforcer's own pull requests need `ENFORCER_COMMIT_AUTHOR="Name <email>"` for DCO.
+- Every merge now needs a second person's approval or the user's own `--admin` bypass; Claude may
+  not use `--admin` (session permissions deny it).
+
+Next:
+1. Roll out one repo at a time, same steps as adapters (files PR, review failures with the user,
+   fix real issues, merge, prune legacy rulesets, re-apply to require checks):
+   voice-cloning-tts, then agentduet-samples, agentduet-pipecat, agentduet-desktop
+   (desktop: not on the org security configuration; decide on the `direct-push` team bypass).
+2. Confirm the AI review on the first real adapters pull request (none yet).
+3. The user creates the enforcer GitHub App (permissions in README), sets `ENFORCER_APP_ID`,
    `ENFORCER_APP_PRIVATE_KEY`; later `ENFORCER_APPLY=true`.
-3. Roll out to the other public repos; then decide on pruning legacy rulesets and bypasses
-   (`direct-push` team on agentduet-desktop).
-4. Separate: high-severity CodeQL alert `py/path-injection` in `voice-cloning-tts/server.py`.
+4. Separate: high-severity CodeQL alert `py/path-injection` in `voice-cloning-tts/server.py`; the
+   CodeQL gate will block PRs touching that code once voice-cloning-tts is enforced.
