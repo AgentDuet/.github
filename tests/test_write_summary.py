@@ -34,6 +34,16 @@ class WriteSummary(unittest.TestCase):
     def test_utf8_console_unchanged(self):
         self.assertEqual(self.capture("utf-8").decode("utf-8"), REPORT + "\n")
 
+    def test_no_stdout_or_a_stringio_does_not_crash(self):
+        env = {k: v for k, v in os.environ.items() if k != "GITHUB_STEP_SUMMARY"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            with mock.patch.object(sys, "stdout", None):  # pythonw, a detached process
+                write_summary(REPORT)
+            text = io.StringIO()  # how tests usually capture output
+            with mock.patch.object(sys, "stdout", text):
+                write_summary(REPORT)
+        self.assertEqual(text.getvalue(), REPORT + "\n")
+
     def test_actions_writes_the_step_summary_file(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "summary.md")
