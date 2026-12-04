@@ -147,6 +147,13 @@ def write_summary(markdown: str) -> None:
         with open(path, "a", encoding="utf-8") as f:
             f.write(markdown + "\n")
     else:
+        # Run locally, the output may not be UTF-8 (a Windows console or pipe defaults to cp1252),
+        # and the reports use ✅ and ❌: printing them raised UnicodeEncodeError, so a clean
+        # enforcer report crashed exactly when every repository was compliant.
+        # hasattr first: stdout can be None (pythonw, a detached process), where print() is a no-op.
+        stream = sys.stdout
+        if hasattr(stream, "reconfigure") and (getattr(stream, "encoding", "") or "").lower().replace("-", "") != "utf8":
+            stream.reconfigure(encoding="utf-8")
         print(markdown)
 
 
