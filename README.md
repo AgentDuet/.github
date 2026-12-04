@@ -16,6 +16,7 @@ Contributors: start with the five-minute [CONTRIBUTOR_GUIDE.md](CONTRIBUTOR_GUID
 | [`enforcer/config.json`](enforcer/config.json) | Per-repository settings: extra required checks, test requirement, AI-review threshold |
 | [`templates/`](templates) | Files the enforcer adds to each repository |
 | `SECURITY.md`, `CONTRIBUTING.md`, `.github/pull_request_template.md` | Defaults for every repository that has none of its own |
+| `LICENSE`, `NOTICE` | Apache-2.0; copyright B3Networks Pte Ltd |
 
 ## Releasing a policy change
 
