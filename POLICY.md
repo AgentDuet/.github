@@ -47,7 +47,7 @@ Each repository carries three small caller workflows, managed by the enforcer:
 |---|---|
 | `policy / build-test` | Builds and tests: Go (`go build`, `go test -race`), Python (`uv` or `pip`, `pytest`), Node (`npm test`, `tsc`). Repositories without tests at least compile. |
 | `policy / lint` | Bug-class lint: `ruff` (syntax errors, undefined names), `go vet`, `staticcheck`. |
-| `policy / vuln` | Dependency review: blocks new dependencies with high or critical CVEs and shows each new dependency's OpenSSF Scorecard. `govulncheck` for Go. |
+| `policy / vuln` | Dependency review: blocks new dependencies with high or critical CVEs, or with a licence outside the allow-list in [`policy.yml`](.github/workflows/policy.yml) (permissive and weak copyleft; GPL, AGPL and SSPL are not on it), and shows each new dependency's OpenSSF Scorecard. Per-repository exceptions are in `enforcer/config.json`. `govulncheck` for Go. |
 | `policy / secrets` | `gitleaks` on the pull request's commits. |
 | `policy / workflow-security` | `actionlint` and `zizmor` on changed workflows and actions. |
 | `gate / pr-hygiene` | At most 1,000 changed lines (lockfiles and generated code excluded); code changes must come with test changes. |

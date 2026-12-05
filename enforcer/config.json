@@ -16,13 +16,15 @@
     "ai_fail_on": "medium",
     "python_version": "",
     "setup_command": "",
-    "test_command": ""
+    "test_command": "",
+    "licence_exceptions": []
   },
   "repos": {
     ".github": { "manage_files": false, "extra_checks": ["DCO"] },
     "agentduet-desktop": {
       "extra_checks": ["DCO", "tests"], "python_version": "3.12",
-      "setup_command": "pip install .", "test_command": "python -m compileall -q src tests entry.py"
+      "setup_command": "pip install .", "test_command": "python -m compileall -q src tests entry.py",
+      "licence_exceptions": ["pkg:pypi/pyinstaller", "pkg:pypi/pyinstaller-hooks-contrib"]
     },
     "agentduet-pipecat": { "extra_checks": ["DCO", "test (3.12)", "test (3.13)", "build"] },
     "agentduet-samples": { "extra_checks": ["DCO"], "require_tests": false },
