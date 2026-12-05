@@ -84,8 +84,8 @@ They count only when an org admin applies them; from anyone else, including bots
 
 ## Contributing from a fork
 
-On your first pull request to a repository, its workflows wait for a maintainer to approve them.
-After that, your pull requests are checked and reviewed automatically, like everyone else's.
+Each pull request from a fork waits for a maintainer to approve its workflows before the checks
+and the AI review run. Once approved, it's checked and reviewed like everyone else's.
 
 ## Questions
 

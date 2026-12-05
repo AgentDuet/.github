@@ -15,8 +15,8 @@ Status, lessons and next steps are kept in the private `AgentDuet/.github-privat
 - **No `pull_request_target`**: GitHub blocks it in public repos by default since 2026-12-02. The AI
   review runs on `workflow_run` after "AgentDuet PR gate" and sets the commit status `agentduet/ai-review`.
 - Org Actions settings: allow only GitHub-owned + verified + `AgentDuet/*`, `astral-sh/setup-uv@*`,
-  `google-github-actions/run-gemini-cli@*`; fork PR workflows need approval for first-time
-  contributors only; self-hosted runners disabled.
+  `google-github-actions/run-gemini-cli@*`; fork PR workflows need approval for every
+  outside contributor (all_external_contributors, since 2026-12-05); self-hosted runners disabled.
 - **SHA pinning is deferred** on purpose (open item in POLICY.md). Don't enable it unasked.
 - `@AgentDuet/principal` (org leads) is the code owner team.
 - Override labels count only when applied by someone with **admin** role.
