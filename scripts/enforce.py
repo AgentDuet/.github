@@ -115,6 +115,10 @@ class Enforcer:
         for key in ("python_version", "setup_command", "test_command"):
             if s.get(key):
                 with_lines.append(f"      {key}: {json.dumps(s[key])}")
+        # Packages the licence check accepts beyond the policy-wide ones (purls, e.g. a build tool
+        # whose licence explicitly allows distributing what it builds).
+        if s.get("licence_exceptions"):
+            with_lines.append(f"      licence_exceptions: {json.dumps(', '.join(s['licence_exceptions']))}")
         values = {
             "{{POLICY_REF}}": ref,
             "{{POLICY_WITH}}": "\n".join(with_lines),

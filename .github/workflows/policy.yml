@@ -21,6 +21,12 @@ on:
         description: Replaces the detected build and test step.
         type: string
         default: ""
+      licence_exceptions:
+        description: >-
+          Extra packages (purl, comma-separated) the licence check accepts whatever their licence,
+          beyond B3Networks' own. Set per repository in enforcer/config.json.
+        type: string
+        default: ""
 
 permissions: {}
 
@@ -167,9 +173,21 @@ jobs:
           persist-credentials: false
       # Blocks new dependencies with known high or critical vulnerabilities, and shows the
       # OpenSSF Scorecard of each new dependency (catches typosquats and abandoned packages).
+      #
+      # LICENCE CHECK (B3-DEV-PRO-03 3.6): a new or changed dependency must be under a licence
+      # compatible with our Apache-2.0 and BSD repositories. An allow-list, because deny-licenses is
+      # deprecated in this action. GPL, AGPL and SSPL are not on it. A dependency whose licence
+      # isn't detected is reported but doesn't fail. B3Networks' own SDK (`agentduet` on PyPI,
+      # published as proprietary) is always accepted; a repository adds others with licence_exceptions.
       - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
+          allow-licenses: >-
+            MIT, MIT-0, Apache-2.0, Apache-2.0 WITH LLVM-exception, BSD-2-Clause, BSD-3-Clause, 0BSD,
+            ISC, Zlib, Unlicense, CC0-1.0, CC-BY-4.0, BlueOak-1.0.0, BSL-1.0, PSF-2.0, Python-2.0,
+            MPL-2.0, LGPL-2.1-only, LGPL-2.1-or-later, LGPL-3.0-only, LGPL-3.0-or-later, Unicode-3.0,
+            Unicode-DFS-2016, HPND, OFL-1.1
+          allow-dependencies-licenses: ${{ inputs.licence_exceptions != '' && format('pkg:pypi/agentduet, {0}', inputs.licence_exceptions) || 'pkg:pypi/agentduet' }}
           comment-summary-in-pr: never
           show-openssf-scorecard: true
           warn-on-openssf-scorecard-level: 3
