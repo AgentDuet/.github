@@ -107,9 +107,11 @@ people with maintain or write access (including `agentduet-dev`) are ignored.
   review needs the Gemini key, so it runs afterwards on `workflow_run` from the default branch,
   and never checks out or runs pull request code. `pull_request_target` is not used (GitHub blocks
   it in public repositories by default).
-  Only GitHub-owned, verified-creator and explicitly allowed actions can run. Workflows from
-  a first-time contributor need a maintainer's approval before they run; later pull requests from
-  the same person run automatically. Self-hosted runners are disabled.
+  Only GitHub-owned, verified-creator and explicitly allowed actions can run. Workflows from an
+  outside contributor's pull request need a maintainer's approval before they run, every time
+  (since 2026-12-05). Fork code doesn't run in CI, or spend the AI review's quota, until a
+  maintainer has looked at it; B3Networks' open-source release procedure requires this for every
+  public repository. Self-hosted runners are disabled.
 - **Changes to workflows:** a pull request's own workflows run on `pull_request`, so a change
   under `.github/` could weaken or imitate a check before anyone reviews it. That is why
   `.github/` needs a code owner's approval: read workflow changes line by line before approving.
