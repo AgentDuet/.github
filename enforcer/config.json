@@ -19,7 +19,7 @@
     "test_command": ""
   },
   "repos": {
-    ".github": { "manage_files": false },
+    ".github": { "manage_files": false, "extra_checks": ["DCO"] },
     "agentduet-desktop": {
       "extra_checks": ["DCO", "tests"], "python_version": "3.12",
       "setup_command": "pip install .", "test_command": "python -m compileall -q src tests entry.py"
