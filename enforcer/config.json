@@ -27,6 +27,11 @@
       "licence_exceptions": ["pkg:pypi/pyinstaller", "pkg:pypi/pyinstaller-hooks-contrib"]
     },
     "agentduet-pipecat": { "extra_checks": ["DCO", "test (3.12)", "test (3.13)", "build"] },
+    "agentduet-team": {
+      "extra_checks": ["DCO", "tests"], "python_version": "3.12",
+      "setup_command": "pip install .", "test_command": "python -m compileall -q src tests entry.py",
+      "licence_exceptions": ["pkg:pypi/pyinstaller", "pkg:pypi/pyinstaller-hooks-contrib"]
+    },
     "agentduet-samples": { "extra_checks": ["DCO"], "require_tests": false },
     "agentduet-adapters": { "extra_checks": ["DCO"] },
     "voice-cloning-tts": { "extra_checks": ["DCO"], "require_tests": false }
