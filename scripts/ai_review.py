@@ -430,9 +430,26 @@ def review(gh: GitHub, repo: str, pr: dict, fail_on: list[str]) -> int:
             f["line"] = int(f.get("line") or 0)
         except (TypeError, ValueError):
             f["line"] = 0
+        cap_unverifiable(f)
         findings.append(f)
     findings.sort(key=lambda f: SEVERITIES.index(f["severity"]))
     return finish(f"{neutralize(result.get('summary') or '', 3000)}\n\n{meta}", findings)
+
+
+def cap_unverifiable(f: dict) -> None:
+    """AI-artifact findings never block: rate them low whatever the model said.
+
+    They are mostly "X does not exist" claims (a model name, an SDK method, a schema field), and
+    the review model's knowledge is older than the libraries and models the code uses: it called
+    gemini-3.1-flash-live-preview and google-genai's send_realtime_input "hallucinated", at high,
+    although the prompt asks for low unless certain. Tests and CI catch a call that really doesn't
+    exist; the comment stays as a hint.
+    """
+    if f.get("category") == "ai-artifact" and f.get("severity") != "low":
+        f["explanation"] = (f"{f.get('explanation') or ''}\n\n_Rated {f['severity']} by the model; "
+                            "AI-artifact findings never block, since the model's knowledge of "
+                            "libraries and models may be out of date._").strip()
+        f["severity"] = "low"
 
 
 STATUS_CONTEXT = "agentduet/ai-review"

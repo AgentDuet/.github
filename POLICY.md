@@ -51,7 +51,7 @@ Each repository carries three small caller workflows, managed by the enforcer:
 | `policy / secrets` | `gitleaks` on the pull request's commits. |
 | `policy / workflow-security` | `actionlint` and `zizmor` on changed workflows and actions. |
 | `gate / pr-hygiene` | At most 1,000 changed lines (lockfiles and generated code excluded); code changes must come with test changes. |
-| `agentduet/ai-review` | Gemini review of the diff, a minute or so after the other checks. Posts inline comments; **fails on medium, high and critical findings**. |
+| `agentduet/ai-review` | Gemini review of the diff, a minute or so after the other checks. Posts inline comments; **fails on medium, high and critical findings**, except AI-artifact findings ("X doesn't exist"), which are always low: the model's knowledge of libraries and models is out of date. |
 
 A repository's own checks (for example `DCO`, or its own test matrix) stay required as well.
 
