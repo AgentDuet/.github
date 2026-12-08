@@ -44,7 +44,8 @@ People get involved only when:
 
 - It reviews the diff for bugs, security and privacy problems, concurrency, error handling and
   typical AI-agent mistakes (invented APIs, empty tests, unrelated changes).
-- **Medium, high and critical** findings fail the check. Low findings don't, but every comment
+- **Medium, high and critical** findings fail the check. AI-artifact findings (an API, model or
+  package that "doesn't exist") never do: they are always rated low. Low findings don't, but every comment
   still needs an answer before merging: fix it, or reply with why it doesn't apply and resolve the thread.
 - Every pull request is reviewed, including those from forks. Dependabot's are skipped.
 - **It can be wrong**, especially about recent tool versions. If a blocking finding is a false
