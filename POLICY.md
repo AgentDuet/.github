@@ -134,8 +134,9 @@ people with maintain or write access (including `agentduet-dev`) are ignored.
 
 ## 7. New and newly public repositories
 
-The enforcer picks up a repository within a day of it becoming public. It enables Actions and
-the AI review key, attaches the org security configuration, applies the rulesets, and opens a
+The enforcer picks up a repository within a day of it becoming public. It enables Actions (in
+the org and in the repository), the AI review key and private vulnerability reporting, attaches
+the org security configuration, applies the rulesets, and opens a
 pull request adding the policy workflows, `CODEOWNERS` and `dependabot.yml`. The policy checks
 become required once that pull request is merged.
 

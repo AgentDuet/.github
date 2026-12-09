@@ -191,10 +191,31 @@ class Enforcer:
             self._actions_repos = {
                 r["name"] for r in self.gh.paginate(f"/orgs/{self.org}/actions/permissions/repositories")
             }
-        ok = repo["name"] in self._actions_repos
+        # Two switches: the org's list of repositories allowed to run Actions, and the repository's
+        # own setting. A repository that was private with Actions off keeps its own switch off when
+        # it is added to the org's list (agentduet-team, 2026-12-09: no workflow ran after the flip).
+        in_org = repo["name"] in self._actions_repos
+        path = f"/repos/{self.org}/{repo['name']}/actions/permissions"
+        on_repo = (self.gh.get(path) or {}).get("enabled") is True
+        ok = in_org and on_repo
         if not ok and self.apply:
-            self.gh.put(f"/orgs/{self.org}/actions/permissions/repositories/{repo['id']}")
-        self.record(repo["name"], "Actions enabled", ok, "" if ok else "Actions is disabled", fixed=self.apply)
+            if not in_org:
+                self.gh.put(f"/orgs/{self.org}/actions/permissions/repositories/{repo['id']}")
+            if not on_repo:
+                self.gh.put(path, {"enabled": True})
+        detail = "" if ok else "; ".join(
+            d for d, bad in (("not allowed by the org", not in_org), ("off in the repository", not on_repo)) if bad)
+        self.record(repo["name"], "Actions enabled", ok, f"Actions is disabled: {detail}" if detail else "",
+                    fixed=self.apply)
+
+    def check_private_vulnerability_reporting(self, repo: dict) -> None:
+        """Procedure 3.7 requires it. The org security configuration doesn't always turn it on for a
+        repository that becomes public (agentduet-team, 2026-12-09)."""
+        path = f"/repos/{self.org}/{repo['name']}/private-vulnerability-reporting"
+        ok = (self.gh.get(path) or {}).get("enabled") is True
+        if not ok and self.apply:
+            self.gh.put(path)
+        self.record(repo["name"], "Private vulnerability reporting", ok, "" if ok else "off", fixed=self.apply)
 
     def check_secret(self, repo: dict) -> None:
         name = self.cfg["ai_review_secret"]
@@ -374,7 +395,7 @@ class Enforcer:
                 self.record(name, "Repository", False, "empty repository: skipped")
                 continue
             for step in (self.check_actions_enabled, self.check_secret, self.check_security_config,
-                         self.check_delete_branch_on_merge):
+                         self.check_delete_branch_on_merge, self.check_private_vulnerability_reporting):
                 try:
                     step(repo)
                 except GitHubError as e:
