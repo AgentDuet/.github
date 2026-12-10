@@ -57,7 +57,7 @@ jobs:
         with:
           python-version: ${{ inputs.python_version }}
       - if: steps.detect.outputs.python == 'uv'
-        uses: astral-sh/setup-uv@v10.4.1
+        uses: astral-sh/setup-uv@v10.4.2
       - if: steps.detect.outputs.node == 'true'
         uses: actions/setup-node@v7
         with:
@@ -147,7 +147,7 @@ jobs:
         with:
           go-version-file: go.mod
       - if: steps.detect.outputs.python != 'none'
-        uses: astral-sh/setup-uv@v10.4.1
+        uses: astral-sh/setup-uv@v10.4.2
       # Bug-class rules only (syntax errors, undefined names, invalid comparisons), so the check
       # stays quiet on style. Each repository can run its own fuller linter as well.
       - name: Python (ruff, bug rules)
@@ -242,7 +242,7 @@ jobs:
           ref: ${{ inputs.policy_ref }}
           path: .policy
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.1
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: actionlint and zizmor (changed workflows)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
