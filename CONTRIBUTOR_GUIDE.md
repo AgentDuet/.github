@@ -22,7 +22,8 @@ you write the code yourself or with an AI agent. The full rules are in [POLICY.m
    your branch). No human approval is needed. From a fork, a maintainer clicks it for you.
 
 People get involved only when:
-- the AI review blocks it: fix the findings, or ask an org admin to review a false positive;
+- the AI review blocks it: fix the findings, or tag `@AgentDuet/ai-review-admins` on the pull
+  request to review a false positive;
 - it changes `.github/` or `CODEOWNERS`: the `@AgentDuet/principal` team must approve
   (pushing again dismisses that approval).
 
@@ -49,7 +50,12 @@ People get involved only when:
   still needs an answer before merging: fix it, or reply with why it doesn't apply and resolve the thread.
 - Every pull request is reviewed, including those from forks. Dependabot's are skipped.
 - **It can be wrong**, especially about recent tool versions. If a blocking finding is a false
-  positive, reply explaining why and ask an org admin for the `ai-review-override` label.
+  positive:
+  1. Reply to the finding and explain why it is wrong.
+  2. In a comment on the pull request, tag `@AgentDuet/ai-review-admins`. The tag reaches every
+     org admin, so do not ask one admin by name or in chat.
+  3. The first admin who checks the finding applies the `ai-review-override` label, or replies
+     with the reason for a refusal.
 - Maintainers can give it repository-specific guidance in `.github/ai-review.md`.
 
 ## Working with AI coding agents
