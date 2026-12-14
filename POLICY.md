@@ -69,8 +69,8 @@ A repository's own checks (for example `DCO`, or its own test matrix) stay requi
 - It never runs the pull request's code and has no tools: it reads the diff through the API and
   posts comments.
 - **A blocking finding is when people are involved:** the author fixes it, or explains why it is
-  wrong and asks an org admin, who reviews it and applies `ai-review-override` if it is a false
-  positive. Low findings are comments only, but every thread still needs an answer and resolving.
+  wrong and tags `@AgentDuet/ai-review-admins` on the pull request. An org admin reviews it and
+  applies `ai-review-override` if it is a false positive. Low findings are comments only, but every thread still needs an answer and resolving.
 - **Cost:** no limit in the workflow. Gemini spend is capped by the budget on the Google Cloud
   project that owns the key; when the budget stops the key, the status errors and pull requests
   wait until it is raised.
