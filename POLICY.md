@@ -136,11 +136,12 @@ people with maintain or write access (including `agentduet-dev`) are ignored.
 ## 7. New and newly public repositories
 
 The org admin who makes a repository public runs the enforcer for it the same day
-([README](README.md#running-the-enforcer)). It enables Actions and the AI review key, attaches the
-org security configuration, applies the rulesets, and opens a pull request adding the policy
-workflows, `CODEOWNERS` and `dependabot.yml`. Once that pull request is merged, the admin runs it
-again: the policy checks and the merge queue become required. If a step is missed, the daily
-drift report (the issue **Policy drift report** in this repository) shows it the next day.
+([README](README.md#running-the-enforcer)). It enables Actions (in the org and in the repository),
+the AI review key and private vulnerability reporting, attaches the org security configuration,
+applies the rulesets, and opens a pull request adding the policy workflows, `CODEOWNERS` and
+`dependabot.yml`. Once that pull request is merged, the admin runs it again: the policy checks and
+the merge queue become required. If a step is missed, the daily drift report (the issue **Policy
+drift report** in this repository) shows it the next day.
 
 ## Open items
 
