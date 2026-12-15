@@ -60,6 +60,18 @@ class AllowList(unittest.TestCase):
         line = re.search(r"allow-dependencies-licenses: (.*)", POLICY).group(1)
         self.assertEqual(line.count("pkg:pypi/agentduet"), 2)  # with and without repository extras
 
+    def test_go_x_modules_are_always_accepted(self):
+        # BSD-3-Clause plus the Go PATENTS grant (LicenseRef-scancode-google-patent-license-golang).
+        line = re.search(r"allow-dependencies-licenses: (.*)", POLICY).group(1)
+        for module in ["crypto", "mod", "net", "oauth2", "sync", "sys", "term", "text", "time", "tools"]:
+            with self.subTest(module=module):
+                self.assertEqual(len(re.findall(rf"pkg:golang/golang\.org/x/{module}\b", line)), 2)
+
+    def test_no_wildcard_exceptions(self):
+        # The action matches exceptions by exact name; a wildcard would silently match nothing.
+        line = re.search(r"allow-dependencies-licenses: (.*)", POLICY).group(1)
+        self.assertNotIn("*", line)
+
 
 class Exceptions(unittest.TestCase):
     def setUp(self):
