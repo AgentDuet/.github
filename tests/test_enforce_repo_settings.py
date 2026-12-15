@@ -49,9 +49,11 @@ class DeleteBranchOnMerge(unittest.TestCase):
         self.assertEqual(patches, [])
         self.assertEqual(status, "ok")
 
-    def test_missing_value_counts_as_off(self):
-        patches, status = self.run_check(None, apply=False)
-        self.assertEqual(status, "drift")
+    def test_missing_value_counts_as_off_when_applying(self):
+        # An admin token always sees the setting; if it's missing anyway, turn it on.
+        patches, status = self.run_check(None, apply=True)
+        self.assertEqual(status, "fixed")
+        # Report only: a read-only token can't see it (tests/test_enforce_readonly.py).
 
 
 if __name__ == "__main__":
