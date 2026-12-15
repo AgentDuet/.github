@@ -211,7 +211,12 @@ class Enforcer:
         """Merged pull request branches are deleted automatically: the merge queue doesn't delete
         them, and `gh pr merge --delete-branch` is refused where the queue is on."""
         path = f"/repos/{self.org}/{repo['name']}"
-        ok = self.gh.get(path).get("delete_branch_on_merge") is True  # the org listing omits it
+        value = self.gh.get(path).get("delete_branch_on_merge")  # the org listing omits it
+        if value is None and not self.apply:
+            # GitHub returns the merge settings only to a token that can change them; the
+            # read-only drift report can't see this one, so it doesn't report it.
+            return
+        ok = value is True
         if not ok and self.apply:
             self.gh.patch(path, {"delete_branch_on_merge": True})
         self.record(repo["name"], "Delete merged branches", ok,
@@ -338,7 +343,12 @@ class Enforcer:
         queue = callers_present and self.queue_ready(name, s, default_branch)
         for want in self.desired_rulesets(s, callers_present, queue):
             have = existing.pop(want["name"], None)
-            ok = have is not None and subset(comparable(want), {k: have.get(k) for k in want})
+            expected = comparable(want)
+            if have is not None and "bypass_actors" not in have and not self.apply:
+                # GitHub returns bypass_actors only to a token that can edit the ruleset; the
+                # read-only drift report compares everything else.
+                expected.pop("bypass_actors", None)
+            ok = have is not None and subset(expected, {k: have.get(k) for k in expected})
             if not ok and self.apply:
                 if have:
                     self.gh.put(f"{r}/rulesets/{have['id']}", want)
