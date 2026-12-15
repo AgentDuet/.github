@@ -10,8 +10,7 @@ Contributors: start with the five-minute [CONTRIBUTOR_GUIDE.md](CONTRIBUTOR_GUID
 | [`.github/workflows/policy.yml`](.github/workflows/policy.yml) | Reusable workflow: build-test, lint, vuln, secrets, workflow-security |
 | [`.github/workflows/pr-gate.yml`](.github/workflows/pr-gate.yml) | Reusable workflow: PR hygiene (`pull_request`) |
 | [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) | Reusable workflow: AI review with Gemini (`workflow_run` after the PR gate); sets the `agentduet/ai-review` status |
-| [`.github/workflows/enforcer.yml`](.github/workflows/enforcer.yml) | Daily job that applies the policy to every public repository |
-| [`scripts/`](scripts) | The scripts those workflows run (Python standard library only) |
+| [`scripts/`](scripts) | The scripts those workflows run, and `enforce.py`, which an org admin runs to apply the policy (Python standard library only) |
 | [`rulesets/`](rulesets) | Branch and tag rulesets the enforcer applies |
 | [`enforcer/config.json`](enforcer/config.json) | Per-repository settings: extra required checks, test requirement, AI-review threshold |
 | [`templates/`](templates) | Files the enforcer adds to each repository |
@@ -32,23 +31,25 @@ Breaking changes (new required inputs, renamed checks) go out as `v2`: update `p
 
 ## Running the enforcer
 
-Locally, with an org owner's token (`gh auth refresh -s admin:org` first):
+An org admin runs it locally, with their own token (`gh auth refresh -s admin:org` first). There is
+no scheduled run and no GitHub App: a standing credential with org administration rights on every
+repository is more risk than a job that matters a few times a year.
 
 ```
-GH_TOKEN=$(gh auth token) python3 scripts/enforce.py              # report only
+GH_TOKEN=$(gh auth token) python3 scripts/enforce.py              # report only, every public repository
 ENFORCER_COMMIT_AUTHOR="$(git config user.name) <$(git config user.email)>" \
   GH_TOKEN=$(gh auth token) python3 scripts/enforce.py --apply --repo agentduet-adapters
 ```
 
-In Actions it uses a GitHub App owned by the org, with these permissions:
+`ENFORCER_COMMIT_AUTHOR` signs off the commits of the pull request it opens (the `DCO` check).
 
-- Repository: Administration (read and write), Contents (read and write), Pull requests (read
-  and write), Workflows (read and write), Metadata (read)
-- Organization: Administration (read and write), Secrets (read and write)
+When to run it:
 
-Install it on all repositories, then set the variable `ENFORCER_APP_ID` and the secret
-`ENFORCER_APP_PRIVATE_KEY` in this repository. Scheduled runs report only until the variable
-`ENFORCER_APPLY` is set to `true`.
+| When | Run |
+|---|---|
+| A repository is made public | `--apply --repo <name>` the same day; again after its policy-files pull request merges |
+| After moving the `v1` tag | Report only, for every public repository; `--apply --repo <name>` where it reports drift |
+| A setting looks wrong | Report only |
 
 ## Settings
 
@@ -56,6 +57,3 @@ Install it on all repositories, then set the variable `ENFORCER_APP_ID` and the 
 |---|---|---|
 | Org secret | `GEMINI_API_KEY_PUBLIC` | Gemini API key for public repositories (AI Studio, billing enabled) |
 | Org or repo variable | `AI_REVIEW_MODEL` | Gemini model; default `gemini-pro-latest` |
-| This repo, variable | `ENFORCER_APP_ID` | Enforcer app ID |
-| This repo, secret | `ENFORCER_APP_PRIVATE_KEY` | Enforcer app private key |
-| This repo, variable | `ENFORCER_APPLY` | `true` lets scheduled runs fix drift |

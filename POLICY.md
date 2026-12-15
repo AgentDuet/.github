@@ -10,8 +10,8 @@ Contributors: the short, practical version is [CONTRIBUTOR_GUIDE.md](CONTRIBUTOR
 
 This file is the human-readable version. What is enforced lives next to it in this repository:
 [`rulesets/`](rulesets), [`.github/workflows/`](.github/workflows) and
-[`enforcer/config.json`](enforcer/config.json). The policy enforcer checks every public repository
-daily and reports or fixes drift.
+[`enforcer/config.json`](enforcer/config.json). The policy enforcer applies them to a public
+repository. An org admin runs it: it has no app or stored credential of its own.
 
 ## 1. Every change goes through a pull request
 
@@ -134,10 +134,12 @@ people with maintain or write access (including `agentduet-dev`) are ignored.
 
 ## 7. New and newly public repositories
 
-The enforcer picks up a repository within a day of it becoming public. It enables Actions and
-the AI review key, attaches the org security configuration, applies the rulesets, and opens a
-pull request adding the policy workflows, `CODEOWNERS` and `dependabot.yml`. The policy checks
-become required once that pull request is merged.
+The org admin who makes a repository public runs the enforcer for it the same day
+([README](README.md#running-the-enforcer)). It enables Actions and the AI review key, attaches the
+org security configuration, applies the rulesets, and opens a pull request adding the policy
+workflows, `CODEOWNERS` and `dependabot.yml`. Once that pull request is merged, the admin runs it
+again: the policy checks and the merge queue become required. After a policy release, the admin
+who moves the `v1` tag runs it in report-only mode for every public repository.
 
 ## Open items
 
