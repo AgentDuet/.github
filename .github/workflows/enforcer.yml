@@ -1,7 +1,7 @@
 # Reports drift from the AgentDuet policy in every public repository: daily, and on demand.
 # Report only: it never changes anything. An org admin fixes drift by running
 # scripts/enforce.py --apply with their own token (README, "Running the enforcer").
-# Needs the read-only enforcer GitHub App: variable ENFORCER_APP_CLIENT_ID, secret ENFORCER_APP_PRIVATE_KEY.
+# Needs the read-only enforcer GitHub App: variable ENFORCER_APP_ID, secret ENFORCER_APP_PRIVATE_KEY.
 name: Policy drift report
 
 on:
@@ -33,7 +33,7 @@ jobs:
       - id: app
         uses: actions/create-github-app-token@v3
         with:
-          client-id: ${{ vars.ENFORCER_APP_CLIENT_ID }}
+          app-id: ${{ vars.ENFORCER_APP_ID }}
           private-key: ${{ secrets.ENFORCER_APP_PRIVATE_KEY }}
           # Reads every public repository, so the token covers the whole installation.
           owner: ${{ github.repository_owner }}  # zizmor: ignore[github-app]

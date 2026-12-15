@@ -63,7 +63,7 @@ When to run it:
 |---|---|---|
 | Org secret | `GEMINI_API_KEY_PUBLIC` | Gemini API key for public repositories (AI Studio, billing enabled) |
 | Org or repo variable | `AI_REVIEW_MODEL` | Gemini model; default `gemini-pro-latest` |
-| This repo, variable | `ENFORCER_APP_CLIENT_ID` | Client ID of the read-only enforcer app |
+| This repo, variable | `ENFORCER_APP_ID` | App ID of the read-only enforcer app |
 | This repo, secret | `ENFORCER_APP_PRIVATE_KEY` | Private key of the read-only enforcer app |
 
 ### The read-only enforcer app
