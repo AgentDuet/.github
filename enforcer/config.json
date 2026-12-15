@@ -33,6 +33,7 @@
       "licence_exceptions": ["pkg:pypi/pyinstaller", "pkg:pypi/pyinstaller-hooks-contrib"]
     },
     "agentduet-samples": { "extra_checks": ["DCO"], "require_tests": false },
+    "agentduet-sdk-go": { "extra_checks": ["verify"] },
     "agentduet-adapters": { "extra_checks": ["DCO"] },
     "voice-cloning-tts": { "extra_checks": ["DCO"], "require_tests": false }
   }
