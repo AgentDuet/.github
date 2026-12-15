@@ -11,7 +11,8 @@ Contributors: the short, practical version is [CONTRIBUTOR_GUIDE.md](CONTRIBUTOR
 This file is the human-readable version. What is enforced lives next to it in this repository:
 [`rulesets/`](rulesets), [`.github/workflows/`](.github/workflows) and
 [`enforcer/config.json`](enforcer/config.json). The policy enforcer applies them to a public
-repository. An org admin runs it: it has no app or stored credential of its own.
+repository. A daily read-only job reports drift; an org admin fixes it, with their own token. No
+app or stored credential can change a repository.
 
 ## 1. Every change goes through a pull request
 
@@ -138,8 +139,8 @@ The org admin who makes a repository public runs the enforcer for it the same da
 ([README](README.md#running-the-enforcer)). It enables Actions and the AI review key, attaches the
 org security configuration, applies the rulesets, and opens a pull request adding the policy
 workflows, `CODEOWNERS` and `dependabot.yml`. Once that pull request is merged, the admin runs it
-again: the policy checks and the merge queue become required. After a policy release, the admin
-who moves the `v1` tag runs it in report-only mode for every public repository.
+again: the policy checks and the merge queue become required. If a step is missed, the daily
+drift report (the issue **Policy drift report** in this repository) shows it the next day.
 
 ## Open items
 

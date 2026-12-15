@@ -10,6 +10,7 @@ Contributors: start with the five-minute [CONTRIBUTOR_GUIDE.md](CONTRIBUTOR_GUID
 | [`.github/workflows/policy.yml`](.github/workflows/policy.yml) | Reusable workflow: build-test, lint, vuln, secrets, workflow-security |
 | [`.github/workflows/pr-gate.yml`](.github/workflows/pr-gate.yml) | Reusable workflow: PR hygiene (`pull_request`) |
 | [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) | Reusable workflow: AI review with Gemini (`workflow_run` after the PR gate); sets the `agentduet/ai-review` status |
+| [`.github/workflows/enforcer.yml`](.github/workflows/enforcer.yml) | Daily drift report for every public repository, read only (the "Policy drift report" issue) |
 | [`scripts/`](scripts) | The scripts those workflows run, and `enforce.py`, which an org admin runs to apply the policy (Python standard library only) |
 | [`rulesets/`](rulesets) | Branch and tag rulesets the enforcer applies |
 | [`enforcer/config.json`](enforcer/config.json) | Per-repository settings: extra required checks, test requirement, AI-review threshold |
@@ -31,9 +32,14 @@ Breaking changes (new required inputs, renamed checks) go out as `v2`: update `p
 
 ## Running the enforcer
 
-An org admin runs it locally, with their own token (`gh auth refresh -s admin:org` first). There is
-no scheduled run and no GitHub App: a standing credential with org administration rights on every
-repository is more risk than a job that matters a few times a year.
+**Fixing drift is manual.** An org admin runs it locally with `--apply`, with their own token
+(`gh auth refresh -s admin:org` first). No app or stored credential can write: a standing
+credential with org administration rights on every repository is more risk than a job that
+matters a few times a year.
+
+**Finding drift is automatic.** The daily `Policy drift report` workflow runs it in report-only mode
+for every public repository, and opens, updates or closes the issue **Policy drift report** in this
+repository. Act on that issue with `--apply --repo <name>`.
 
 ```
 GH_TOKEN=$(gh auth token) python3 scripts/enforce.py              # report only, every public repository
@@ -57,3 +63,16 @@ When to run it:
 |---|---|---|
 | Org secret | `GEMINI_API_KEY_PUBLIC` | Gemini API key for public repositories (AI Studio, billing enabled) |
 | Org or repo variable | `AI_REVIEW_MODEL` | Gemini model; default `gemini-pro-latest` |
+| This repo, variable | `ENFORCER_APP_CLIENT_ID` | Client ID of the read-only enforcer app |
+| This repo, secret | `ENFORCER_APP_PRIVATE_KEY` | Private key of the read-only enforcer app |
+
+### The read-only enforcer app
+
+An org-owned GitHub App, installed on all repositories, with **read** permissions only and no
+webhook:
+
+- Repository: Administration, Contents, Metadata
+- Organization: Administration (the org's Actions settings), Secrets (which repositories can use
+  `GEMINI_API_KEY_PUBLIC`; names only, never values)
+
+Never give it a write permission. The drift report needs none, and fixes are run by an org admin.
