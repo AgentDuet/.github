@@ -33,7 +33,7 @@ The full rules are in [POLICY.md](https://github.com/AgentDuet/.github/blob/main
 ### Security
 
 Please don't report a vulnerability in a public issue. Use **Security → Report a vulnerability** on
-the affected repository, or email **security@b3networks.com**.
+the affected repository.
 
 ### Licence
 
