@@ -1,0 +1,55 @@
+# Reports drift from the AgentDuet policy in every public repository: daily, and on demand.
+# Report only: it never changes anything. An org admin fixes drift by running
+# scripts/enforce.py --apply with their own token (README, "Running the enforcer").
+# Needs the read-only enforcer GitHub App: variable ENFORCER_APP_ID, secret ENFORCER_APP_PRIVATE_KEY.
+name: Policy drift report
+
+on:
+  schedule:
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: Only this repository (empty for all)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  issues: write  # the "Policy drift report" issue in this repository
+
+concurrency:
+  group: policy-enforcer
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.ENFORCER_APP_ID }}
+          private-key: ${{ secrets.ENFORCER_APP_PRIVATE_KEY }}
+          # Reads every public repository, so the token covers the whole installation.
+          owner: ${{ github.repository_owner }}  # zizmor: ignore[github-app]
+          # Read only. The app has no write permission, so the token could not change anything
+          # even if the script asked to.
+          permission-administration: read
+          permission-contents: read
+          permission-metadata: read
+          permission-organization-administration: read
+          permission-organization-secrets: read
+      - name: Report drift
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE_TOKEN: ${{ github.token }}
+          REPO: ${{ inputs.repo }}
+        run: |
+          args=(--issue)
+          if [ -n "$REPO" ]; then args+=(--repo "$REPO"); fi
+          python3 -I scripts/enforce.py "${args[@]}"
