@@ -83,8 +83,15 @@ class Exceptions(unittest.TestCase):
 
     def test_desktop_accepts_its_build_tool(self):
         # PyInstaller is GPL with an exception that allows distributing the apps it builds.
-        self.assertIn('licence_exceptions: "pkg:pypi/pyinstaller, pkg:pypi/pyinstaller-hooks-contrib"',
+        # The Windows Recorder (desktop #37): the MSIX build tools (build only, not shipped) and
+        # WinUI (shipped under Microsoft's redistribution terms, listed in the app's notices).
+        self.assertIn('licence_exceptions: "pkg:pypi/pyinstaller, pkg:pypi/pyinstaller-hooks-contrib, '
+                      'pkg:nuget/Microsoft.Windows.SDK.BuildTools.MSIX, pkg:nuget/Microsoft.WindowsAppSDK.WinUI"',
                       self.caller("agentduet-desktop"))
+
+    def test_team_keeps_only_pyinstaller(self):
+        self.assertIn('licence_exceptions: "pkg:pypi/pyinstaller, pkg:pypi/pyinstaller-hooks-contrib"\n',
+                      self.caller("agentduet-team"))
 
     def test_other_repositories_have_no_extra_exceptions(self):
         for repo in ["agentduet-samples", "agentduet-pipecat", "agentduet-adapters", "voice-cloning-tts"]:
