@@ -24,7 +24,9 @@
     "agentduet-desktop": {
       "extra_checks": ["DCO", "tests"], "python_version": "3.12",
       "setup_command": "pip install .", "test_command": "python -m compileall -q src tests entry.py",
-      "licence_exceptions": ["pkg:pypi/pyinstaller", "pkg:pypi/pyinstaller-hooks-contrib"]
+      "licence_exceptions": ["pkg:pypi/pyinstaller", "pkg:pypi/pyinstaller-hooks-contrib",
+                             "pkg:nuget/Microsoft.Windows.SDK.BuildTools.MSIX",
+                             "pkg:nuget/Microsoft.WindowsAppSDK.WinUI"]
     },
     "agentduet-pipecat": { "extra_checks": ["DCO", "test (3.12)", "test (3.13)", "build"] },
     "agentduet-team": {
